@@ -1,0 +1,821 @@
+<template>
+  <div class="learning-report-page">
+    <q-card class="q-mb-4">
+      <q-banner>
+        <div class="flex justify-between items-center w-full">
+          <div>
+            <div class="text-h5">学习分析报告</div>
+            <div class="text-caption text-grey">基于您的练习和考试数据生成</div>
+          </div>
+          <div v-if="updateTime" class="text-caption text-grey">
+            更新时间: {{ updateTime }}
+          </div>
+        </div>
+      </q-banner>
+      <q-card-section>
+        <q-tabs v-model="activeTab" class="q-mb-4">
+          <q-tab name="subject1" label="科目一" />
+          <q-tab name="subject4" label="科目四" />
+        </q-tabs>
+
+        <div v-if="loading" class="q-my-8">
+          <!-- 骨架屏 - 更贴近真实内容 -->
+          <div class="q-mb-4">
+            <div class="skeleton h-12 q-mb-2"></div>
+            <div class="skeleton h-8 q-mb-2"></div>
+          </div>
+          
+          <!-- 章节分析骨架屏 -->
+          <div class="q-mb-4">
+            <div class="skeleton h-12 q-mb-4"></div>
+            <div class="skeleton h-40 q-mb-4"></div>
+            <div class="overflow-x-auto">
+              <div class="skeleton h-8 q-mb-2 w-full"></div>
+              <div class="skeleton h-6 q-mb-2 w-full"></div>
+              <div class="skeleton h-6 q-mb-2 w-full"></div>
+              <div class="skeleton h-6 q-mb-2 w-full"></div>
+            </div>
+          </div>
+          
+          <!-- 薄弱点分析骨架屏 -->
+          <div class="q-mb-4">
+            <div class="skeleton h-12 q-mb-4"></div>
+            <div class="skeleton h-24"></div>
+          </div>
+          
+          <!-- AI建议骨架屏 -->
+          <div class="q-mb-4">
+            <div class="skeleton h-12 q-mb-4"></div>
+            <div class="skeleton h-32"></div>
+          </div>
+          
+          <!-- 推荐重点骨架屏 -->
+          <div class="q-mb-4">
+            <div class="skeleton h-12 q-mb-4"></div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
+              <div class="skeleton h-16"></div>
+              <div class="skeleton h-16"></div>
+              <div class="skeleton h-16"></div>
+              <div class="skeleton h-16"></div>
+            </div>
+          </div>
+          
+          <!-- 学习计划骨架屏 -->
+          <div class="q-mb-4">
+            <div class="skeleton h-12 q-mb-4"></div>
+            <div class="skeleton h-40"></div>
+          </div>
+          
+          <!-- 加载状态 -->
+          <div class="text-center q-mt-6">
+            <q-spinner size="32px" color="primary" />
+            <div class="text-caption q-mt-2">正在分析您的学习数据...</div>
+          </div>
+        </div>
+
+        <div v-else-if="error" class="text-center q-my-8 text-red">
+          <q-icon name="error" size="48px" />
+          <div class="text-caption q-mt-2">{{ error }}</div>
+          <q-btn @click="analyzeWeaknesses" color="primary" class="q-mt-4">
+            重新分析
+          </q-btn>
+        </div>
+
+        <div v-else>
+          <!-- 章节正确率分析按钮 -->
+          <div class="q-mb-4">
+            <q-btn 
+              @click="showChapterAnalysis = !showChapterAnalysis" 
+              color="primary" 
+              outline
+              class="full-width"
+              :loading="loading"
+            >
+              <q-icon name="bar_chart" class="q-mr-2" />
+              1. 章节正确率分析
+            </q-btn>
+            
+            <div v-if="showChapterAnalysis" class="q-mt-4" style="animation: slideDown 0.3s ease-out;">
+              <!-- 图表展示 -->
+              <div id="chapterChart" style="width: 100%; height: 400px;" class="q-mb-4"></div>
+              <!-- 表格展示 -->
+              <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                  <thead>
+                    <tr class="bg-gray-100">
+                      <th class="p-3 border">章节</th>
+                      <th class="p-3 border">正确率</th>
+                      <th class="p-3 border">总题数</th>
+                      <th class="p-3 border">正确题数</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr v-for="(chapter, index) in analysisData.chapter_analysis" :key="index" :class="index % 2 === 0 ? 'bg-white' : 'bg-gray-50'">
+                      <td class="p-3 border">{{ chapter.chapter }}</td>
+                      <td class="p-3 border" :class="chapter.correct_rate < 60 ? 'text-red-600 font-medium' : 'text-green-600 font-medium'">
+                        {{ chapter.correct_rate }}%
+                      </td>
+                      <td class="p-3 border">{{ chapter.total_questions }}</td>
+                      <td class="p-3 border">{{ chapter.correct_questions }}</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+          
+          <!-- AI薄弱点分析按钮 -->
+          <div class="q-mb-4">
+            <q-btn 
+              @click="showWeaknessAnalysis = !showWeaknessAnalysis" 
+              color="primary" 
+              outline
+              class="full-width"
+              :loading="loading"
+            >
+              <q-icon name="warning" class="q-mr-2" />
+              2. AI薄弱点分析
+            </q-btn>
+            
+            <div v-if="showWeaknessAnalysis" class="q-mt-4" style="animation: slideDown 0.3s ease-out;">
+              <div v-if="analysisData.weak_chapters.length > 0">
+                <q-card class="bg-blue-50 border-l-4 border-blue-400 q-mb-2">
+                  <q-card-section>
+                    <div class="text-blue-600 font-medium">薄弱章节</div>
+                    <div class="q-mt-2">
+                      <div v-for="(chapter, index) in analysisData.weak_chapters" :key="index" class="q-mb-1">
+                        <span class="text-blue-600 mr-2">•</span>
+                        {{ chapter }}
+                      </div>
+                    </div>
+                  </q-card-section>
+                </q-card>
+              </div>
+              <div v-else>
+                <q-card class="bg-blue-50 border-l-4 border-blue-400 q-mb-2">
+                  <q-card-section>
+                    <div class="text-blue-600 font-medium">暂无明显薄弱章节</div>
+                    <div class="text-caption q-mt-2">继续保持良好的学习状态</div>
+                  </q-card-section>
+                </q-card>
+              </div>
+            </div>
+          </div>
+          
+          <!-- AI学习建议按钮 -->
+          <div class="q-mb-4">
+            <q-btn 
+              @click="showAISuggestions = !showAISuggestions" 
+              color="primary" 
+              outline
+              class="full-width"
+              :loading="loading"
+            >
+              <q-icon name="psychology" class="q-mr-2" />
+              3. AI学习建议
+            </q-btn>
+            
+            <div v-if="showAISuggestions" class="q-mt-4" style="animation: slideDown 0.3s ease-out;">
+              <q-card class="bg-blue-50 border-l-4 border-blue-400">
+                <q-card-section>
+                  <pre class="whitespace-pre-wrap">{{ analysisData.ai_report }}</pre>
+                </q-card-section>
+              </q-card>
+            </div>
+          </div>
+          
+          <!-- 推荐学习重点按钮 -->
+          <div class="q-mb-4">
+            <q-btn 
+              @click="showRecommendedFocus = !showRecommendedFocus" 
+              color="primary" 
+              outline
+              class="full-width"
+              :loading="loading"
+            >
+              <q-icon name="star" class="q-mr-2" />
+              4. 推荐学习重点
+            </q-btn>
+            
+            <div v-if="showRecommendedFocus" class="q-mt-4" style="animation: slideDown 0.3s ease-out;">
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
+                <div v-for="(focus, index) in analysisData.recommended_focus" :key="index">
+                  <q-card class="bg-blue-50 border-l-4 border-blue-400">
+                    <q-card-section>
+                      <q-icon name="star" color="primary" class="q-mr-2" />
+                      {{ focus }}
+                    </q-card-section>
+                  </q-card>
+                </div>
+              </div>
+            </div>
+          </div>
+          
+          <!-- 学习计划生成按钮 -->
+          <div class="q-mb-4">
+            <q-btn 
+              @click="generateStudyPlan" 
+              color="primary" 
+              outline
+              class="full-width"
+              :loading="planLoading"
+            >
+              <q-icon name="event_note" class="q-mr-2" />
+              5. 生成学习计划
+            </q-btn>
+            
+            <div v-if="studyPlan" class="q-mt-4" style="animation: slideDown 0.3s ease-out;">
+              <q-card class="bg-blue-50 border-l-4 border-blue-400">
+                <q-card-section>
+                  <div class="text-blue-600 font-medium q-mb-2">个性化学习计划</div>
+                  <div v-for="(day, index) in studyPlan" :key="index" class="q-mb-3">
+                    <div class="font-medium">{{ day.day }}：{{ day.title }}</div>
+                    <div class="text-sm q-ml-4 q-mt-1">
+                      <div v-for="(task, taskIndex) in day.tasks" :key="taskIndex" class="q-mb-1">
+                        • {{ task }}
+                      </div>
+                    </div>
+                  </div>
+                </q-card-section>
+              </q-card>
+            </div>
+          </div>
+          
+          <!-- 获取推荐练习按钮 -->
+          <div class="text-center q-mt-6">
+            <q-btn 
+              @click="getRecommendedQuestions" 
+              color="primary" 
+              size="lg"
+              :loading="recommendLoading"
+            >
+              <q-icon name="lightbulb" class="q-mr-2" />
+              获取推荐练习
+            </q-btn>
+          </div>
+        </div>
+      </q-card-section>
+    </q-card>
+
+    <!-- 推荐题目对话框 -->
+    <q-dialog v-model="recommendDialog" persistent no-focus>
+      <q-card style="width: 90vw; max-width: 800px;">
+        <q-card-section>
+          <div class="text-h5">智能推荐题目</div>
+          <div class="text-caption text-grey">基于您的薄弱点生成</div>
+        </q-card-section>
+        <q-card-section>
+          <div v-if="recommendLoading" class="text-center q-my-8">
+            <q-spinner size="48px" color="primary" />
+            <div class="text-caption q-mt-2">生成推荐题目中...</div>
+          </div>
+          <div v-else-if="recommendedQuestions.length === 0" class="text-center q-my-8">
+            <q-icon name="info" size="48px" color="primary" />
+            <div class="text-caption q-mt-2">暂无推荐题目</div>
+          </div>
+          <div v-else>
+            <div class="q-mb-4">
+              <div class="text-caption text-grey">共 {{ recommendedQuestions.length }} 道题目</div>
+            </div>
+            <div v-for="(question, index) in recommendedQuestions" :key="question.question_id" class="q-mb-4">
+              <q-card class="border-l-4" :class="{'border-blue-400': question.difficulty === 'easy', 'border-amber-400': question.difficulty === 'medium', 'border-red-400': question.difficulty === 'hard'}">
+                <q-card-section>
+                  <div class="font-medium q-mb-2">{{ index + 1 }}. {{ question.content }}</div>
+                  <div class="text-caption text-grey q-mb-2">
+                    {{ question.chapter }} | {{ question.question_type === 'single_choice' ? '单选题' : question.question_type === 'multiple_choice' ? '多选题' : '判断题' }}
+                  </div>
+                  <q-btn
+                    @click="goToQuestion(question.question_id)"
+                    color="primary"
+                    size="sm"
+                    class="q-mt-2"
+                  >
+                    查看详情
+                  </q-btn>
+                </q-card-section>
+              </q-card>
+            </div>
+          </div>
+        </q-card-section>
+        <q-card-actions align="right">
+          <q-btn @click="recommendDialog = false" color="primary">关闭</q-btn>
+        </q-card-actions>
+      </q-card>
+    </q-dialog>
+  </div>
+</template>
+
+<script>
+import axios from 'axios'
+import * as echarts from 'echarts'
+import notificationService from '../services/notification-service'
+
+export default {
+  name: 'LearningReportPage',
+  data() {
+    return {
+      activeTab: 'subject1',
+      loading: false,
+      error: null,
+      showChapterAnalysis: false,
+      showWeaknessAnalysis: false,
+      showAISuggestions: false,
+      showRecommendedFocus: false,
+      analysisData: {
+        weak_chapters: [],
+        chapter_analysis: [],
+        ai_report: '',
+        recommended_focus: []
+      },
+      recommendDialog: false,
+      recommendLoading: false,
+      recommendedQuestions: [],
+      chartInstance: null,
+      studyPlan: null,
+      planLoading: false,
+      updateTime: null
+    }
+  },
+  mounted() {
+    // 页面加载时自动调用AI接口，点击学习报告页面时触发分析
+    this.analyzeWeaknesses()
+    // 监听窗口resize事件，实现图表响应式
+    window.addEventListener('resize', this.handleResize)
+  },
+  beforeUnmount() {
+    // 销毁图表实例
+    if (this.chartInstance) {
+      this.chartInstance.dispose()
+      this.chartInstance = null
+    }
+    // 移除resize事件监听
+    window.removeEventListener('resize', this.handleResize)
+  },
+  watch: {
+    activeTab() {
+      // 切换科目时重置所有显示状态
+      this.showChapterAnalysis = false
+      this.showWeaknessAnalysis = false
+      this.showAISuggestions = false
+      this.showRecommendedFocus = false
+      // 切换科目时重新分析
+      this.analyzeWeaknesses()
+    },
+    showChapterAnalysis(newVal) {
+      // 监听章节分析显示状态变化，展开时初始化图表
+      if (newVal) {
+        this.$nextTick(() => {
+          this.initChart()
+        })
+      }
+    }
+  },
+  methods: {
+    initChart() {
+      // 初始化图表
+      const chartDom = document.getElementById('chapterChart')
+      if (!chartDom) {
+        return
+      }
+      
+      // 如果图表实例已存在，先销毁再重新创建
+      if (this.chartInstance) {
+        this.chartInstance.dispose()
+        this.chartInstance = null
+      }
+      
+      this.chartInstance = echarts.init(chartDom)
+      this.updateChart()
+    },
+    
+    handleResize() {
+      // 窗口大小变化时，自动调整图表大小
+      if (this.chartInstance) {
+        this.chartInstance.resize()
+      }
+    },
+    
+    updateChart() {
+      // 更新图表数据
+      if (!this.chartInstance || this.analysisData.chapter_analysis.length === 0) {
+        return
+      }
+
+      const chapters = this.analysisData.chapter_analysis.map(item => item.chapter)
+      const correctRates = this.analysisData.chapter_analysis.map(item => item.correct_rate)
+      const totalQuestions = this.analysisData.chapter_analysis.map(item => item.total_questions)
+
+      const option = {
+        title: {
+          text: '章节正确率统计',
+          left: 'center',
+          top: 10,
+          textStyle: {
+            fontSize: 16,
+            fontWeight: 'bold',
+            color: '#333'
+          }
+        },
+        tooltip: {
+          trigger: 'axis',
+          axisPointer: {
+            type: 'shadow'
+          },
+          formatter: function(params) {
+            const data = params[0]
+            const index = params[0].dataIndex
+            const rate = data.value
+            const total = totalQuestions[index]
+            const correct = Math.round((rate / 100) * total)
+            const status = rate >= 60 ? '良好' : '需加强'
+            return `${data.name}<br/>正确率: ${rate}%<br/>总题数: ${total}题<br/>正确: ${correct}题<br/>状态: ${status}`
+          }
+        },
+        legend: {
+          data: ['正确率'],
+          bottom: 10,
+          itemWidth: 20,
+          itemHeight: 12,
+          textStyle: {
+            fontSize: 12
+          }
+        },
+        grid: {
+          left: '3%',
+          right: '4%',
+          bottom: 80,
+          top: 60,
+          containLabel: true
+        },
+        xAxis: {
+          type: 'category',
+          data: chapters,
+          axisLabel: {
+            rotate: 0,
+            interval: 0,
+            fontSize: 10,
+            formatter: function(value) {
+              // 标签过长时换行显示，每行最多6个字符
+              if (value.length > 6) {
+                return value.substring(0, 6) + '\n' + value.substring(6, 12)
+              }
+              return value
+            },
+            color: '#666'
+          },
+          axisTick: {
+            alignWithLabel: true
+          },
+          axisLine: {
+            lineStyle: {
+              color: '#e0e0e0'
+            }
+          }
+        },
+        yAxis: {
+          type: 'value',
+          name: '正确率(%)',
+          min: 0,
+          max: 100,
+          splitLine: {
+            show: true,
+            lineStyle: {
+              type: 'dashed',
+              color: '#f0f0f0'
+            }
+          },
+          axisLabel: {
+            formatter: '{value}%',
+            color: '#666'
+          },
+          axisLine: {
+            show: true,
+            lineStyle: {
+              color: '#e0e0e0'
+            }
+          }
+        },
+        series: [
+          {
+            name: '正确率',
+            type: 'bar',
+            data: correctRates,
+            barWidth: '50%',
+            itemStyle: {
+              color: function(params) {
+                // 使用渐变色
+                if (params.value < 60) {
+                  return new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                    { offset: 0, color: '#ff7875' },
+                    { offset: 1, color: '#ff4d4f' }
+                  ])
+                } else if (params.value < 80) {
+                  return new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                    { offset: 0, color: '#ffd666' },
+                    { offset: 1, color: '#faad14' }
+                  ])
+                } else {
+                  return new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                    { offset: 0, color: '#95de64' },
+                    { offset: 1, color: '#52c41a' }
+                  ])
+                }
+              },
+              borderRadius: [8, 8, 0, 0]
+            },
+            label: {
+              show: true,
+              position: 'top',
+              formatter: '{c}%',
+              fontSize: 12,
+              fontWeight: 'bold',
+              color: '#333',
+              distance: 8
+            },
+            emphasis: {
+              itemStyle: {
+                shadowBlur: 10,
+                shadowColor: 'rgba(0, 0, 0, 0.3)'
+              }
+            },
+            markLine: {
+              silent: true,
+              symbol: 'none',
+              data: [
+                {
+                  yAxis: 60,
+                  lineStyle: {
+                    color: '#ff9800',
+                    type: 'dashed',
+                    width: 2
+                  },
+                  label: {
+                    formatter: '及格线 60%',
+                    position: 'end',
+                    color: '#ff9800',
+                    fontSize: 11,
+                    fontWeight: 'bold'
+                  }
+                },
+                {
+                  yAxis: 80,
+                  lineStyle: {
+                    color: '#52c41a',
+                    type: 'dashed',
+                    width: 2
+                  },
+                  label: {
+                    formatter: '优秀线 80%',
+                    position: 'end',
+                    color: '#52c41a',
+                    fontSize: 11,
+                    fontWeight: 'bold'
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+
+      this.chartInstance.setOption(option)
+    },
+    
+    async analyzeWeaknesses() {
+      this.loading = true
+      this.error = null
+      try {
+        const response = await axios.post('/ai/analyze', {
+          subject: this.activeTab
+        })
+        this.analysisData = response.data
+        // 设置更新时间
+        const now = new Date()
+        this.updateTime = now.toLocaleString('zh-CN', {
+          year: 'numeric',
+          month: '2-digit',
+          day: '2-digit',
+          hour: '2-digit',
+          minute: '2-digit',
+          second: '2-digit'
+        })
+        // 获取数据后自动展开第一个模块
+        this.showChapterAnalysis = true
+        // 使用nextTick确保DOM更新后再初始化图表
+        this.$nextTick(() => {
+          this.initChart()
+        })
+        notificationService.success('分析成功，已生成学习报告')
+      } catch (error) {
+        console.error('分析薄弱点失败:', error)
+        const errorMessage = '分析失败，请稍后重试'
+        this.error = errorMessage
+        notificationService.error(errorMessage)
+      } finally {
+        this.loading = false
+      }
+    },
+
+    async getRecommendedQuestions() {
+      this.recommendDialog = true
+      this.recommendLoading = true
+      try {
+        const response = await axios.post('/ai/recommend', {
+          subject: this.activeTab,
+          weak_chapters: this.analysisData.weak_chapters,
+          question_count: 10
+        })
+        this.recommendedQuestions = response.data.questions
+        if (this.recommendedQuestions.length > 0) {
+          notificationService.success(`成功获取 ${this.recommendedQuestions.length} 道推荐题目`)
+        } else {
+          notificationService.info('暂无推荐题目')
+        }
+      } catch (error) {
+        console.error('获取推荐题目失败:', error)
+        notificationService.error('获取推荐题目失败，请稍后重试')
+      } finally {
+        this.recommendLoading = false
+      }
+    },
+
+    goToQuestion(questionId) {
+      this.recommendDialog = false
+      this.$router.push(`/questions/${questionId}`)
+    },
+    
+    generateStudyPlan() {
+      this.planLoading = true
+      
+      // 模拟生成学习计划
+      setTimeout(() => {
+        const weakChapters = this.analysisData.weak_chapters
+        const plan = []
+        
+        // 生成7天学习计划
+        for (let i = 1; i <= 7; i++) {
+          const dayPlan = {
+            day: `第${i}天`,
+            title: '',
+            tasks: []
+          }
+          
+          if (i === 1) {
+            dayPlan.title = '基础巩固'
+            dayPlan.tasks = [
+              '复习交通法规基础知识',
+              '完成20道基础练习题',
+              '整理错题本'
+            ]
+          } else if (i === 2 && weakChapters.length > 0) {
+            dayPlan.title = `重点突破 - ${weakChapters[0]}`
+            dayPlan.tasks = [
+              `深入学习${weakChapters[0]}相关知识`,
+              `完成30道${weakChapters[0]}相关练习题`,
+              '查看解析，理解错误原因'
+            ]
+          } else if (i === 3 && weakChapters.length > 1) {
+            dayPlan.title = `重点突破 - ${weakChapters[1]}`
+            dayPlan.tasks = [
+              `深入学习${weakChapters[1]}相关知识`,
+              `完成30道${weakChapters[1]}相关练习题`,
+              '查看解析，理解错误原因'
+            ]
+          } else if (i === 4) {
+            dayPlan.title = '综合练习'
+            dayPlan.tasks = [
+              '完成一套模拟试题',
+              '分析错题原因',
+              '复习薄弱知识点'
+            ]
+          } else if (i === 5) {
+            dayPlan.title = '强化训练'
+            dayPlan.tasks = [
+              '完成40道练习题',
+              '重点关注之前的错题',
+              '总结解题技巧'
+            ]
+          } else if (i === 6) {
+            dayPlan.title = '模拟考试'
+            dayPlan.tasks = [
+              '完成一套完整的模拟考试',
+              '分析考试结果',
+              '针对薄弱环节进行最后冲刺'
+            ]
+          } else if (i === 7) {
+            dayPlan.title = '考前准备'
+            dayPlan.tasks = [
+              '复习重点知识点',
+              '回顾错题本',
+              '调整心态，准备考试'
+            ]
+          }
+          
+          plan.push(dayPlan)
+        }
+        
+        this.studyPlan = plan
+        this.planLoading = false
+        notificationService.success('学习计划生成成功，祝您学习顺利！')
+      }, 1500)
+    }
+  }
+}
+</script>
+
+<style scoped>
+.learning-report-page {
+  padding: 20px;
+}
+
+@media (max-width: 768px) {
+  .learning-report-page {
+    padding: 10px;
+  }
+  
+  /* 图表响应式调整 */
+  #chapterChart {
+    height: 300px !important;
+  }
+  
+  /* 表格横向滚动 */
+  .overflow-x-auto {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  
+  /* 按钮高度适合触摸 */
+  .full-width {
+    min-height: 44px;
+  }
+  
+  /* 网格布局调整为单列 */
+  .grid-cols-1.md\:grid-cols-2 {
+    grid-template-columns: 1fr;
+  }
+  
+  /* 文字大小调整 */
+  .text-h5 {
+    font-size: 1.2rem;
+  }
+  
+  .font-medium {
+    font-size: 1rem;
+  }
+  
+  .text-sm {
+    font-size: 0.875rem;
+  }
+  
+  .text-caption {
+    font-size: 0.75rem;
+  }
+  
+  /* 卡片间距调整 */
+  .q-mb-4 {
+    margin-bottom: 1rem;
+  }
+  
+  .q-mt-4 {
+    margin-top: 1rem;
+  }
+  
+  /* 图表标题和图例调整 */
+  .chart-title {
+    font-size: 1rem;
+  }
+  
+  .chart-legend {
+    font-size: 0.75rem;
+  }
+}
+
+/* 动画定义 */
+@keyframes slideDown {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* 骨架屏样式 */
+.skeleton {
+  background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
+  background-size: 200% 100%;
+  animation: loading 1.5s ease-in-out infinite;
+  border-radius: 4px;
+}
+
+@keyframes loading {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+</style>

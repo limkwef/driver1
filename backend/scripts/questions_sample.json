@@ -1,0 +1,148 @@
+[
+  {
+    "content": "在道路上发生交通事故，仅造成轻微财产损失，并且基本事实清楚的，当事人应当怎么做？",
+    "question_type": "single_choice",
+    "options": {
+      "A": "不得撤离现场",
+      "B": "应当迅速报警",
+      "C": "应当先撤离现场再进行协商处理",
+      "D": "应当将车停在原地协商赔偿"
+    },
+    "correct_answer": "C",
+    "explanation": "《道路交通安全法》规定，在道路上发生交通事故，仅造成轻微财产损失，并且基本事实清楚的，当事人应当先撤离现场再进行协商处理。",
+    "subject": "subject1",
+    "chapter": "道路交通安全法律、法规和规章",
+    "difficulty": "medium"
+  },
+  {
+    "content": "驾驶机动车遇到沙尘、冰雹、雨、雾、结冰等气象条件时应降低行驶速度。",
+    "question_type": "judgment",
+    "options": {
+      "A": "正确",
+      "B": "错误"
+    },
+    "correct_answer": "A",
+    "explanation": "遇到这些不良气象条件时，应降低行驶速度，确保安全。",
+    "subject": "subject1",
+    "chapter": "安全行车、文明驾驶基础知识",
+    "difficulty": "easy"
+  },
+  {
+    "content": "机动车驾驶人在下列哪种情形下不得驾驶机动车？",
+    "question_type": "multiple_choice",
+    "options": {
+      "A": "饮酒后",
+      "B": "服用国家管制的精神药品后",
+      "C": "过度疲劳时",
+      "D": "饮茶后"
+    },
+    "correct_answer": "A,B,C",
+    "explanation": "饮酒、服用精神药品、过度疲劳都会影响驾驶安全，禁止驾驶。饮茶后不影响驾驶。",
+    "subject": "subject1",
+    "chapter": "道路交通安全法律、法规和规章",
+    "difficulty": "medium"
+  },
+  {
+    "content": "机动车在高速公路上发生故障时，警告标志应当设置在故障车来车方向多少米以外？",
+    "question_type": "single_choice",
+    "options": {
+      "A": "50米",
+      "B": "100米",
+      "C": "150米",
+      "D": "200米"
+    },
+    "correct_answer": "C",
+    "explanation": "高速公路上发生故障时，警告标志应设置在来车方向150米以外。",
+    "subject": "subject1",
+    "chapter": "安全行车、文明驾驶基础知识",
+    "difficulty": "medium"
+  },
+  {
+    "content": "夜间驾驶机动车在照明条件良好的路段可以不使用灯光。",
+    "question_type": "judgment",
+    "options": {
+      "A": "正确",
+      "B": "错误"
+    },
+    "correct_answer": "B",
+    "explanation": "夜间驾驶机动车必须使用灯光，即使在照明条件良好的路段也应使用近光灯。",
+    "subject": "subject1",
+    "chapter": "安全行车、文明驾驶基础知识",
+    "difficulty": "easy"
+  },
+  {
+    "content": "驾驶机动车在道路上违反道路交通安全法的行为，属于什么行为？",
+    "question_type": "single_choice",
+    "options": {
+      "A": "违章行为",
+      "B": "违法行为",
+      "C": "过失行为",
+      "D": "违规行为"
+    },
+    "correct_answer": "B",
+    "explanation": "违反道路交通安全法律、法规的行为，属于违法行为。",
+    "subject": "subject1",
+    "chapter": "道路交通安全法律、法规和规章",
+    "difficulty": "easy"
+  },
+  {
+    "content": "机动车驾驶人违法驾驶造成重大交通事故构成犯罪的，依法追究什么责任？",
+    "question_type": "single_choice",
+    "options": {
+      "A": "刑事责任",
+      "B": "民事责任",
+      "C": "经济责任",
+      "D": "直接责任"
+    },
+    "correct_answer": "A",
+    "explanation": "造成重大事故构成犯罪的，依法追究刑事责任。",
+    "subject": "subject1",
+    "chapter": "道路交通安全法律、法规和规章",
+    "difficulty": "easy"
+  },
+  {
+    "content": "驾驶机动车，必须遵守什么原则？",
+    "question_type": "single_choice",
+    "options": {
+      "A": "右侧通行",
+      "B": "左侧通行",
+      "C": "内侧通行",
+      "D": "中间通行"
+    },
+    "correct_answer": "A",
+    "explanation": "《道路交通安全法》规定，机动车、非机动车实行右侧通行。",
+    "subject": "subject1",
+    "chapter": "道路交通信号",
+    "difficulty": "easy"
+  },
+  {
+    "content": "交通信号灯由红灯、绿灯、黄灯组成。红灯表示禁止通行，绿灯表示准许通行，黄灯表示什么？",
+    "question_type": "single_choice",
+    "options": {
+      "A": "警示",
+      "B": "禁止",
+      "C": "准许",
+      "D": "停车"
+    },
+    "correct_answer": "A",
+    "explanation": "黄灯表示警示，提示驾驶人信号灯即将变为红灯。",
+    "subject": "subject1",
+    "chapter": "道路交通信号",
+    "difficulty": "easy"
+  },
+  {
+    "content": "机动车在高速公路上行驶，车速超过每小时100公里时，应当与同车道前车保持多少米以上的距离？",
+    "question_type": "single_choice",
+    "options": {
+      "A": "50米",
+      "B": "100米",
+      "C": "150米",
+      "D": "200米"
+    },
+    "correct_answer": "B",
+    "explanation": "车速超过100公里/小时，应与前车保持100米以上距离。",
+    "subject": "subject1",
+    "chapter": "安全行车、文明驾驶基础知识",
+    "difficulty": "medium"
+  }
+]
