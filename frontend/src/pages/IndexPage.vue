@@ -3,16 +3,28 @@
     <!-- 欢迎区域 -->
     <div class="welcome-section">
       <div class="welcome-content">
-        <h1 class="text-center text-2xl font-bold q-mb-sm">欢迎回来！</h1>
-        <p class="text-center text-gray-600">继续你的驾考学习之旅</p>
+        <h1 class="text-center text-3xl font-bold q-mb-sm">欢迎回来！</h1>
+        <p class="text-center text-gray-100">继续你的驾考学习之旅</p>
+        <div class="welcome-stats q-mt-lg">
+          <div class="welcome-stat-item" v-for="(item, index) in statItems.slice(0, 2)" :key="index">
+            <div class="welcome-stat-value">{{ item.value }}</div>
+            <div class="welcome-stat-label">{{ item.label }}</div>
+          </div>
+        </div>
+      </div>
+      <!-- 装饰元素 -->
+      <div class="welcome-decoration">
+        <div class="decoration-circle circle-1"></div>
+        <div class="decoration-circle circle-2"></div>
+        <div class="decoration-circle circle-3"></div>
       </div>
     </div>
 
     <!-- 学习统计 -->
     <div class="stats-section q-mx-md q-mt-md">
-      <q-card bordered elevated>
+      <q-card class="stats-card">
         <q-card-section>
-          <div class="text-lg font-semibold q-mb-sm">学习统计</div>
+          <div class="text-xl font-semibold q-mb-md">学习统计</div>
           <div v-if="loading.stats" class="py-8">
             <!-- 骨架屏 -->
             <div class="grid grid-cols-2 gap-4">
@@ -39,6 +51,9 @@
           </div>
           <div v-else class="grid grid-cols-2 gap-4">
             <div class="stat-item" v-for="(item, index) in statItems" :key="index">
+              <div class="stat-icon" :class="getStatIconClass(index)">
+                <q-icon :name="getStatIcon(index)" size="lg" />
+              </div>
               <div class="stat-value">{{ item.value }}</div>
               <div class="stat-label">{{ item.label }}</div>
             </div>
@@ -47,13 +62,11 @@
       </q-card>
     </div>
 
-
-
     <!-- 学习建议 -->
     <div class="recommendations q-mx-md q-mt-md">
-      <q-card bordered elevated>
+      <q-card class="recommendations-card">
         <q-card-section>
-          <div class="text-lg font-semibold q-mb-sm">学习建议</div>
+          <div class="text-xl font-semibold q-mb-md">学习建议</div>
           <div v-if="loading.recommendations" class="py-8">
             <!-- 骨架屏 -->
             <div v-for="i in 3" :key="i" class="recommendation-item">
@@ -73,12 +86,14 @@
             暂无学习建议
           </div>
           <div v-else>
-            <div class="recommendation-item" v-for="(item, index) in recommendations" :key="index">
-              <q-icon :name="item.icon" :class="['recommendation-icon', item.iconClass]" />
+            <div class="recommendation-item" v-for="(item, index) in recommendations" :key="index" :style="{ animationDelay: `${index * 0.1}s` }">
+              <div class="recommendation-icon-container" :class="item.iconClass">
+                <q-icon :name="item.icon" size="lg" />
+              </div>
               <div class="recommendation-content">
                 <div class="recommendation-title">{{ item.title }}</div>
                 <div class="recommendation-desc">{{ item.description }}</div>
-                <q-btn v-if="item.action" :label="item.action.label" :to="item.action.to" size="sm" :color="item.action.color" class="q-mt-sm" />
+                <q-btn v-if="item.action" :label="item.action.label" :to="item.action.to" size="sm" :color="item.action.color" class="q-mt-sm recommendation-btn" />
               </div>
             </div>
           </div>
@@ -88,11 +103,11 @@
 
     <!-- 最近练习 -->
     <div class="recent-practice q-mx-md q-mt-md q-mb-xl">
-      <q-card bordered elevated>
+      <q-card class="recent-practice-card">
         <q-card-section>
-          <div class="flex justify-between items-center q-mb-sm">
-            <div class="text-lg font-semibold">最近练习</div>
-            <q-btn flat label="查看全部" to="/practice-history" size="sm" />
+          <div class="flex justify-between items-center q-mb-md">
+            <div class="text-xl font-semibold">最近练习</div>
+            <q-btn flat label="查看全部" to="/practice-history" size="sm" class="view-all-btn" />
           </div>
           <div v-if="loading.recentPractice" class="py-8">
             <!-- 骨架屏 -->
@@ -111,12 +126,17 @@
             暂无练习记录
           </div>
           <div v-else>
-            <div class="recent-item" v-for="(item, index) in recentPractice" :key="index">
+            <div class="recent-item" v-for="(item, index) in recentPractice" :key="index" :style="{ animationDelay: `${index * 0.1}s` }">
               <div class="recent-info">
                 <div class="recent-title">{{ item.title }}</div>
                 <div class="recent-desc">{{ item.date }} · {{ item.questions }}题</div>
+                <div class="recent-progress" v-if="item.type === 'practice'">
+                  <div class="progress-bar">
+                    <div class="progress-fill" :style="{ width: item.score + '%' }"></div>
+                  </div>
+                </div>
               </div>
-              <div class="recent-score">{{ item.score }}分</div>
+              <div class="recent-score" :class="getScoreClass(item.score)">{{ item.score }}分</div>
             </div>
           </div>
         </q-card-section>
@@ -419,24 +439,43 @@ const loadRecentPractice = async () => {
     loading.value.recentPractice = false
   }
 }
+
+// 获取统计项图标
+const getStatIcon = (index) => {
+  const icons = ['assignment', 'check_circle', 'quiz', 'error_outline']
+  return icons[index] || 'info'
+}
+
+// 获取统计项图标类
+const getStatIconClass = (index) => {
+  const classes = ['text-primary', 'text-positive', 'text-accent', 'text-negative']
+  return classes[index] || 'text-primary'
+}
+
+// 根据分数获取样式类
+const getScoreClass = (score) => {
+  if (score >= 90) return 'score-excellent'
+  if (score >= 70) return 'score-good'
+  return 'score-average'
+}
 </script>
 
 <style scoped>
 .index-page {
-  background-color: #f5f5f5;
+  background-color: #f8f9fa;
   min-height: 100vh;
   background-image: linear-gradient(135deg, rgba(25, 118, 210, 0.05) 0%, rgba(33, 150, 243, 0.05) 100%);
 }
 
 /* 欢迎区域 */
 .welcome-section {
-  background: linear-gradient(135deg, #1976d2, #2196f3);
+  background: linear-gradient(135deg, #1976d2, #2196f3, #42a5f5);
   color: white;
-  padding: 3rem 0;
+  padding: 4rem 0;
   text-align: center;
   position: relative;
   overflow: hidden;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+  box-shadow: 0 4px 30px rgba(0, 0, 0, 0.1);
 }
 
 .welcome-section::before {
@@ -448,14 +487,102 @@ const loadRecentPractice = async () => {
   bottom: 0;
   background: url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMDAlIiBoZWlnaHQ9IjEwMCUiPjxkZWZzPjxwYXR0ZXJuIGlkPSJwYXR0ZXJuIiB4PSIwIiB5PSIwIiB3aWR0aD0iNDAiIGhlaWdodD0iNDAiIHBhdHRlcm5Vbml0cz0idXNlclNwYWNlT25Vc2UiIHBhdHRlcm5UcmFuc2Zvcm09InJvdGF0ZSgzMCkiPjxjaXJjbGUgY3g9IjIwIiBjeT0iMjAiIHI9IjEiIGZpbGw9IiNmZmYiIG9wYWNpdHk9IjAuMiIvPjwvcGF0dGVybj48L2RlZnM+PHJlY3Qgd2lkdGg9IjEwMCUiIGhlaWdodD0iMTAwJSIgZmlsbD0idXJsKCNwYXR0ZXJuKSIvPjwvc3ZnPg==');
   opacity: 0.3;
+  animation: float 20s ease-in-out infinite;
+}
+
+@keyframes float {
+  0%, 100% {
+    transform: translateY(0) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-10px) rotate(180deg);
+  }
 }
 
 .welcome-content {
-  max-width: 600px;
+  max-width: 800px;
   margin: 0 auto;
   position: relative;
   z-index: 1;
   animation: fadeInDown 0.8s ease;
+}
+
+.welcome-stats {
+  display: flex;
+  justify-content: center;
+  gap: 3rem;
+  margin-top: 2rem;
+  flex-wrap: wrap;
+}
+
+.welcome-stat-item {
+  text-align: center;
+  animation: fadeInUp 0.6s ease 0.2s both;
+}
+
+.welcome-stat-value {
+  font-size: 2rem;
+  font-weight: bold;
+  margin-bottom: 0.5rem;
+  color: rgba(255, 255, 255, 0.95);
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+.welcome-stat-label {
+  font-size: 0.9rem;
+  color: rgba(255, 255, 255, 0.8);
+}
+
+/* 装饰元素 */
+.welcome-decoration {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  pointer-events: none;
+}
+
+.decoration-circle {
+  position: absolute;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.1);
+  animation: pulse 3s ease-in-out infinite;
+}
+
+.circle-1 {
+  width: 200px;
+  height: 200px;
+  top: -50px;
+  right: -50px;
+  animation-delay: 0s;
+}
+
+.circle-2 {
+  width: 150px;
+  height: 150px;
+  bottom: -30px;
+  left: 10%;
+  animation-delay: 1s;
+}
+
+.circle-3 {
+  width: 100px;
+  height: 100px;
+  top: 30%;
+  left: -20px;
+  animation-delay: 2s;
+}
+
+@keyframes pulse {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 0.3;
+  }
+  50% {
+    transform: scale(1.1);
+    opacity: 0.6;
+  }
 }
 
 /* 卡片样式 */
@@ -467,30 +594,74 @@ const loadRecentPractice = async () => {
   margin-right: auto;
 }
 
-.q-card {
+.stats-card,
+.recommendations-card,
+.recent-practice-card {
   transition: all 0.3s ease;
-  border-radius: 12px;
+  border-radius: 16px;
   overflow: hidden;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+  background: white;
+  border: none;
+  animation: fadeInUp 0.6s ease;
 }
 
-.q-card:hover {
+.stats-card:hover,
+.recommendations-card:hover,
+.recent-practice-card:hover {
   transform: translateY(-5px);
-  box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1) !important;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.12) !important;
 }
 
 /* 统计数据 */
 .stat-item {
   background-color: white;
   padding: 1.5rem;
-  border-radius: 10px;
+  border-radius: 12px;
   text-align: center;
   transition: all 0.3s ease;
   border: 1px solid #e3f2fd;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+  position: relative;
+  overflow: hidden;
+}
+
+.stat-item::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: linear-gradient(90deg, #1976d2, #2196f3);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.3s ease;
 }
 
 .stat-item:hover {
-  transform: scale(1.02);
-  box-shadow: 0 4px 12px rgba(25, 118, 210, 0.15);
+  transform: translateY(-3px) scale(1.02);
+  box-shadow: 0 8px 25px rgba(25, 118, 210, 0.15);
+}
+
+.stat-item:hover::before {
+  transform: scaleX(1);
+}
+
+.stat-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 1rem;
+  background: rgba(25, 118, 210, 0.1);
+  transition: all 0.3s ease;
+}
+
+.stat-item:hover .stat-icon {
+  transform: scale(1.1) rotate(5deg);
 }
 
 .stat-value {
@@ -498,12 +669,13 @@ const loadRecentPractice = async () => {
   font-weight: bold;
   color: #1976d2;
   animation: countUp 1.5s ease-out;
+  margin-bottom: 0.5rem;
 }
 
 .stat-label {
   font-size: 0.875rem;
   color: #6c757d;
-  margin-top: 0.25rem;
+  font-weight: 500;
 }
 
 /* 学习建议 */
@@ -514,10 +686,16 @@ const loadRecentPractice = async () => {
   padding-bottom: 1.5rem;
   border-bottom: 1px solid #e9ecef;
   transition: all 0.3s ease;
+  animation: slideInLeft 0.5s ease;
 }
 
 .recommendation-item:hover {
-  transform: translateX(5px);
+  transform: translateX(8px);
+  background-color: rgba(25, 118, 210, 0.02);
+  border-radius: 12px;
+  padding: 1rem;
+  margin-left: -1rem;
+  margin-right: -1rem;
 }
 
 .recommendation-item:last-child {
@@ -526,46 +704,101 @@ const loadRecentPractice = async () => {
   padding-bottom: 0;
 }
 
-.recommendation-icon {
-  font-size: 1.75rem;
+.recommendation-icon-container {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   margin-right: 1.25rem;
   margin-top: 0.25rem;
   transition: all 0.3s ease;
+  background: rgba(25, 118, 210, 0.1);
 }
 
-.recommendation-item:hover .recommendation-icon {
-  transform: scale(1.1);
+.recommendation-icon-container.text-primary {
+  background: rgba(25, 118, 210, 0.1);
+  color: #1976d2;
+}
+
+.recommendation-icon-container.text-negative {
+  background: rgba(244, 67, 54, 0.1);
+  color: #f44336;
+}
+
+.recommendation-icon-container.text-positive {
+  background: rgba(76, 175, 80, 0.1);
+  color: #4caf50;
+}
+
+.recommendation-icon-container.text-accent {
+  background: rgba(255, 152, 0, 0.1);
+  color: #ff9800;
+}
+
+.recommendation-item:hover .recommendation-icon-container {
+  transform: scale(1.1) rotate(10deg);
+}
+
+.recommendation-content {
+  flex: 1;
 }
 
 .recommendation-title {
   font-weight: bold;
-  margin-bottom: 0.25rem;
+  margin-bottom: 0.5rem;
   font-size: 1.1rem;
+  color: #343a40;
 }
 
 .recommendation-desc {
   font-size: 0.9rem;
   color: #6c757d;
-  margin-bottom: 0.75rem;
-  line-height: 1.4;
+  margin-bottom: 1rem;
+  line-height: 1.5;
+}
+
+.recommendation-btn {
+  transition: all 0.3s ease;
+  border-radius: 20px !important;
+  padding: 0.25rem 1.5rem !important;
+}
+
+.recommendation-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
 }
 
 /* 最近练习 */
+.view-all-btn {
+  transition: all 0.3s ease;
+  color: #1976d2;
+}
+
+.view-all-btn:hover {
+  transform: translateX(5px);
+  color: #1565c0;
+}
+
 .recent-item {
   display: flex;
   justify-content: space-between;
-  align-items: center;
-  margin-bottom: 1.25rem;
-  padding-bottom: 1.25rem;
+  align-items: flex-start;
+  margin-bottom: 1.5rem;
+  padding-bottom: 1.5rem;
   border-bottom: 1px solid #e9ecef;
   transition: all 0.3s ease;
+  animation: slideInLeft 0.5s ease;
 }
 
 .recent-item:hover {
-  transform: translateX(5px);
+  transform: translateX(8px);
   background-color: rgba(25, 118, 210, 0.02);
-  border-radius: 8px;
-  padding: 0.75rem 1rem 1.25rem;
+  border-radius: 12px;
+  padding: 1rem;
+  margin-left: -1rem;
+  margin-right: -1rem;
 }
 
 .recent-item:last-child {
@@ -574,30 +807,70 @@ const loadRecentPractice = async () => {
   padding-bottom: 0;
 }
 
+.recent-info {
+  flex: 1;
+  margin-right: 1rem;
+}
+
 .recent-title {
   font-weight: bold;
-  margin-bottom: 0.25rem;
+  margin-bottom: 0.5rem;
   font-size: 1rem;
+  color: #343a40;
 }
 
 .recent-desc {
   font-size: 0.875rem;
   color: #6c757d;
+  margin-bottom: 0.75rem;
+}
+
+.recent-progress {
+  margin-top: 0.5rem;
+}
+
+.progress-bar {
+  height: 6px;
+  background-color: #e9ecef;
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #4caf50, #81c784);
+  border-radius: 3px;
+  transition: width 0.5s ease;
 }
 
 .recent-score {
   font-weight: bold;
-  color: #4caf50;
   font-size: 1.1rem;
   padding: 0.5rem 1rem;
-  background-color: rgba(76, 175, 80, 0.1);
   border-radius: 20px;
   transition: all 0.3s ease;
+  min-width: 60px;
+  text-align: center;
+}
+
+.score-excellent {
+  color: #4caf50;
+  background-color: rgba(76, 175, 80, 0.1);
+}
+
+.score-good {
+  color: #ff9800;
+  background-color: rgba(255, 152, 0, 0.1);
+}
+
+.score-average {
+  color: #f44336;
+  background-color: rgba(244, 67, 54, 0.1);
 }
 
 .recent-item:hover .recent-score {
-  background-color: rgba(76, 175, 80, 0.2);
   transform: scale(1.05);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
 }
 
 /* 动画效果 */
@@ -612,22 +885,6 @@ const loadRecentPractice = async () => {
   }
 }
 
-@keyframes countUp {
-  from {
-    opacity: 0;
-    transform: scale(0.8);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1);
-  }
-}
-
-/* 卡片入场动画 */
-.q-card {
-  animation: fadeInUp 0.6s ease;
-}
-
 @keyframes fadeInUp {
   from {
     opacity: 0;
@@ -639,14 +896,44 @@ const loadRecentPractice = async () => {
   }
 }
 
+@keyframes slideInLeft {
+  from {
+    opacity: 0;
+    transform: translateX(-20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes countUp {
+  from {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
 /* 响应式调整 */
 @media (max-width: 768px) {
   .welcome-section {
-    padding: 2rem 0;
+    padding: 3rem 0;
   }
   
-  h1.text-2xl {
-    font-size: 1.75rem;
+  h1.text-3xl {
+    font-size: 2rem;
+  }
+  
+  .welcome-stats {
+    gap: 2rem;
+  }
+  
+  .welcome-stat-value {
+    font-size: 1.5rem;
   }
   
   .stat-value {
@@ -663,8 +950,8 @@ const loadRecentPractice = async () => {
   }
   
   .recent-item {
-    margin-bottom: 1rem;
-    padding-bottom: 1rem;
+    margin-bottom: 1.25rem;
+    padding-bottom: 1.25rem;
   }
 }
 
