@@ -37,7 +37,8 @@ class PracticeService:
         db: Session,
         user_id: int,
         question_id: int,
-        user_answer: str
+        user_answer: str,
+        session_id: int
     ) -> dict:
         """提交答案并返回结果"""
         # 获取题目
@@ -64,6 +65,15 @@ class PracticeService:
         # 如果答错，添加到错题本
         if not is_correct:
             cls.add_to_wrong_questions(db, user_id, question_id)
+
+        # 更新练习会话的正确答案数量
+        if is_correct:
+            session = db.query(PracticeSession).filter(
+                PracticeSession.id == session_id,
+                PracticeSession.user_id == user_id
+            ).first()
+            if session and session.correct_count < session.question_count:
+                session.correct_count += 1
 
         db.commit()
 
@@ -228,6 +238,17 @@ class PracticeService:
 
         total = query.count()
         sessions = query.offset((page - 1) * page_size).limit(page_size).all()
+
+        # 为每个会话计算正确答案数量
+        for session in sessions:
+            # 计算该会话期间的正确答案数量
+            correct_count = db.query(func.count(UserAnswer.id)).filter(
+                UserAnswer.user_id == user_id,
+                UserAnswer.is_correct == True,
+                UserAnswer.create_time >= session.create_time,
+                UserAnswer.create_time <= (session.end_time or func.now())
+            ).scalar() or 0
+            session.correct_count = correct_count
 
         return sessions, total
 

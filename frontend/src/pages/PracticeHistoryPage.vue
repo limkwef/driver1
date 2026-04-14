@@ -23,7 +23,7 @@
               <div class="stat-label">答对题数</div>
             </div>
             <div class="stat-item">
-              <div class="stat-value">{{ stats.average_correct_rate }}%</div>
+              <div class="stat-value">{{ stats.overall_correct_rate || 0 }}%</div>
               <div class="stat-label">平均正确率</div>
             </div>
           </div>
@@ -162,7 +162,7 @@ const stats = ref({
   total_sessions: 0,
   total_questions: 0,
   total_correct: 0,
-  average_correct_rate: 0,
+  overall_correct_rate: 0,
   subject_stats: []
 })
 const page = ref(1)

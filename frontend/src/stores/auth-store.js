@@ -4,7 +4,7 @@ import notificationService from 'src/services/notification-service'
 import encryptionService from 'src/services/encryption-service'
 
 // 配置axios基础URL
-const API_BASE_URL = 'http://127.0.0.1:8000'
+const API_BASE_URL = 'http://localhost:8000'
 
 axios.defaults.baseURL = API_BASE_URL
 

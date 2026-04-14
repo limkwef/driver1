@@ -139,7 +139,8 @@ export const usePracticeStore = defineStore('practice', {
 
         const response = await axios.post('/practice/submit', {
           question_id: this.currentQuestion.id,
-          user_answer: answer
+          user_answer: answer,
+          session_id: this.sessionId
         })
         
         const result = response.data

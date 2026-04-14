@@ -931,7 +931,7 @@ onMounted(() => {
 }
 
 .comment-card {
-  background-color: var(--bg-secondary);
+  background-color: #fff;
 }
 
 .comment-header {

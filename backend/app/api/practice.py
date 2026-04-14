@@ -83,7 +83,8 @@ def submit_answer(
             db=db,
             user_id=current_user.id,
             question_id=answer_data.question_id,
-            user_answer=answer_data.user_answer
+            user_answer=answer_data.user_answer,
+            session_id=answer_data.session_id
         )
         return result
     except ValueError as e:

@@ -160,7 +160,7 @@ const stats = ref({
 // 统计项计算
 const statItems = computed(() => [
   { value: stats.value.totalQuestions, label: '总练习题数' },
-  { value: stats.value.correctRate + '%', label: '正确率' },
+  { value: (stats.value.correctRate || 0) + '%', label: '正确率' },
   { value: stats.value.examCount, label: '模拟考试' },
   { value: stats.value.wrongCount, label: '错题数量' }
 ])
@@ -601,7 +601,7 @@ const getScoreClass = (score) => {
   border-radius: 16px;
   overflow: hidden;
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
-  background: var(--bg-secondary);
+  background: white;
   border: none;
   animation: fadeInUp 0.6s ease;
 }
@@ -615,7 +615,7 @@ const getScoreClass = (score) => {
 
 /* 统计数据 */
 .stat-item {
-  background-color: var(--bg-secondary);
+  background-color: white;
   padding: 1.5rem;
   border-radius: 12px;
   text-align: center;

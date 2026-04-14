@@ -9,6 +9,7 @@ class AnswerSubmit(BaseModel):
     """提交答案请求模型"""
     question_id: int = Field(..., description="题目ID")
     user_answer: str = Field(..., description="用户答案")
+    session_id: int = Field(..., description="练习会话ID")
 
 
 class AnswerResult(BaseModel):
