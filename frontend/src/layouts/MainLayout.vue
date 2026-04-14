@@ -22,6 +22,13 @@
             />
             <NotificationIcon class="q-mr-sm" />
             <MessageIcon class="q-mr-sm" />
+            <q-btn
+              flat
+              icon="brightness_high"
+              label="夜间模式"
+              @click="toggleDarkMode"
+              class="q-mr-sm"
+            />
             <q-btn-dropdown flat icon="person" label="个人中心">
               <q-list>
                 <q-item clickable v-ripple to="/profile">
@@ -77,7 +84,10 @@
       <q-toolbar>
         <q-btn flat dense round icon="menu" aria-label="Menu" @click="toggleLeftDrawer" />
         <q-toolbar-title> AI驾考助手 </q-toolbar-title>
-        <q-btn flat dense round icon="person" @click="toggleRightDrawer" v-if="isAuthenticated" />
+        <div class="mobile-header-actions" v-if="isAuthenticated">
+          <q-btn flat dense round icon="brightness_high" aria-label="夜间模式" @click="toggleDarkMode" class="q-mr-sm" />
+          <q-btn flat dense round icon="person" @click="toggleRightDrawer" />
+        </div>
       </q-toolbar>
     </q-header>
 
@@ -420,13 +430,16 @@
 </template>
 
 <script setup>
-import { ref, computed, watch } from 'vue'
+import { ref, computed, watch, onMounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useAuthStore } from '../stores/auth-store'
 import { useAIAssistantStore } from '../stores/ai-assistant-store'
+import { useQuasar } from 'quasar'
 import AIAssistant from '../components/AIAssistant.vue'
 import NotificationIcon from '../components/NotificationIcon.vue'
 import MessageIcon from '../components/MessageIcon.vue'
+
+const $q = useQuasar()
 
 const authStore = useAuthStore()
 const aiStore = useAIAssistantStore()
@@ -498,6 +511,20 @@ function toggleAIChat() {
   }
 }
 
+function toggleDarkMode() {
+  $q.dark.toggle()
+  // 保存主题设置到本地存储
+  localStorage.setItem('darkMode', $q.dark.isActive ? 'true' : 'false')
+}
+
+// 初始化时加载保存的主题设置
+onMounted(() => {
+  const savedDarkMode = localStorage.getItem('darkMode')
+  if (savedDarkMode) {
+    $q.dark.set(savedDarkMode === 'true')
+  }
+})
+
 // 导航函数
 function navigateTo(path) {
   router.push(path)
@@ -536,6 +563,12 @@ watch(() => route.path, (newPath) => {
 .header-actions {
   display: flex;
   gap: 10px;
+}
+
+.mobile-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 5px;
 }
 
 /* 页面过渡动画 */
@@ -624,7 +657,7 @@ watch(() => route.path, (newPath) => {
   transform: translateX(-50%);
   width: 40px;
   height: 3px;
-  background-color: white;
+  background-color: currentColor;
   border-radius: 0 0 10px 10px;
   animation: tabIndicator 0.3s ease;
 }
@@ -662,6 +695,34 @@ watch(() => route.path, (newPath) => {
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
   animation: slideDown 0.5s ease;
   border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+/* 深色主题样式 */
+body.dark .desktop-header,
+body.dark .mobile-header {
+  background: linear-gradient(135deg, #1a237e, #283593);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+body.dark .mobile-footer {
+  background: linear-gradient(135deg, #1a237e, #283593);
+  box-shadow: 0 -2px 15px rgba(0, 0, 0, 0.3);
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+body.dark .q-drawer {
+  background-color: #121212;
+  color: #e0e0e0;
+}
+
+body.dark .q-item:hover {
+  background-color: rgba(25, 118, 210, 0.2) !important;
+}
+
+body.dark .q-item.active {
+  background-color: rgba(25, 118, 210, 0.3) !important;
+  color: #bbdefb;
 }
 
 /* 动画效果 */

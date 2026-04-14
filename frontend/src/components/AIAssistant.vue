@@ -509,7 +509,7 @@ onUnmounted(() => {
 .chat-input {
   padding: 15px;
   border-top: 1px solid #e0e0e0;
-  background-color: white;
+  background-color: var(--bg-secondary);
 }
 
 .input-container {

@@ -59,13 +59,37 @@
   --transition-slow: 0.5s ease;
 }
 
+/* 深色模式变量 */
+html.dark {
+  /* 背景色 */
+  --bg-primary: #121212;
+  --bg-secondary: #1e1e1e;
+  --bg-tertiary: #252525;
+  
+  /* 文字色 */
+  --text-primary: #e0e0e0;
+  --text-secondary: #b0b0b0;
+  --text-hint: #808080;
+  --text-disabled: #606060;
+  
+  /* 边框色 */
+  --border-light: #333333;
+  --border-medium: #444444;
+  --border-dark: #555555;
+  
+  /* 阴影 */
+  --shadow-sm: 0 2px 4px rgba(0, 0, 0, 0.3);
+  --shadow-md: 0 4px 8px rgba(0, 0, 0, 0.3);
+  --shadow-lg: 0 8px 16px rgba(0, 0, 0, 0.3);
+  --shadow-xl: 0 16px 24px rgba(0, 0, 0, 0.3);
+}
+
 /* 全局字体设置 */
 body {
   font-family: 'Roboto', 'Helvetica', 'Arial', sans-serif;
   font-size: 16px;
   line-height: 1.5;
   color: var(--text-primary);
-  background-color: var(--bg-primary);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
@@ -208,62 +232,8 @@ h6, .text-h6 {
 }
 
 /* 全局组件样式 */
-.q-btn {
-  transition: all var(--transition-fast);
-  border-radius: 8px;
-  font-weight: 500;
-}
-
-.q-btn:hover {
-  transform: translateY(-2px);
-  box-shadow: var(--shadow-md);
-}
-
-.q-btn:active {
-  transform: translateY(0);
-  box-shadow: var(--shadow-sm);
-}
-
-.q-card {
-  transition: all var(--transition-normal);
-  border-radius: 12px;
-  overflow: hidden;
-  background: var(--white);
-}
-
-.q-card:hover {
-  transform: translateY(-5px);
-  box-shadow: var(--shadow-lg) !important;
-}
-
-.q-input {
-  transition: all var(--transition-fast);
-  border-radius: 8px;
-}
-
-.q-input:hover {
-  box-shadow: 0 2px 8px rgba(25, 118, 210, 0.1);
-}
-
-.q-input:focus-within {
-  box-shadow: 0 0 0 3px rgba(25, 118, 210, 0.2) !important;
-}
-
 .q-drawer {
   transition: transform var(--transition-normal) cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-.q-tab {
-  transition: all var(--transition-normal);
-}
-
-.q-tab--active {
-  transform: translateY(-2px);
-  font-weight: 500;
-}
-
-.q-tabs {
-  border-bottom: 1px solid var(--border-light);
 }
 
 .q-table {
@@ -298,22 +268,6 @@ h6, .text-h6 {
   transform: scale(1.05);
 }
 
-.q-checkbox {
-  transition: all var(--transition-fast);
-}
-
-.q-checkbox:hover {
-  transform: scale(1.1);
-}
-
-.q-radio {
-  transition: all var(--transition-fast);
-}
-
-.q-radio:hover {
-  transform: scale(1.1);
-}
-
 /* 全局滚动条样式 */
 ::-webkit-scrollbar {
   width: 8px;
@@ -321,18 +275,18 @@ h6, .text-h6 {
 }
 
 ::-webkit-scrollbar-track {
-  background: var(--gray-100);
+  background: var(--bg-tertiary);
   border-radius: 4px;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: var(--gray-400);
+  background: var(--border-medium);
   border-radius: 4px;
   transition: background var(--transition-fast);
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: var(--gray-500);
+  background: var(--border-dark);
 }
 
 /* 全局链接样式 */
@@ -347,12 +301,7 @@ a:hover {
   text-decoration: underline;
 }
 
-/* 全局焦点样式 */
-*:focus {
-  outline: 2px solid var(--primary-light);
-  outline-offset: 2px;
-  border-radius: 4px;
-}
+
 
 /* 全局选择文本样式 */
 ::selection {

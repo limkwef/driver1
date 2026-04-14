@@ -110,7 +110,7 @@
                     </tr>
                   </thead>
                   <tbody>
-                    <tr v-for="(chapter, index) in analysisData.chapter_analysis" :key="index" :class="index % 2 === 0 ? 'bg-white' : 'bg-gray-50'">
+                    <tr v-for="(chapter, index) in analysisData.chapter_analysis" :key="index" :style="{ backgroundColor: index % 2 === 0 ? 'var(--bg-secondary)' : 'var(--bg-tertiary)' }">
                       <td class="p-3 border">{{ chapter.chapter }}</td>
                       <td class="p-3 border" :class="chapter.correct_rate < 60 ? 'text-red-600 font-medium' : 'text-green-600 font-medium'">
                         {{ chapter.correct_rate }}%

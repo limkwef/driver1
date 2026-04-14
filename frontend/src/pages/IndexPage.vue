@@ -601,7 +601,7 @@ const getScoreClass = (score) => {
   border-radius: 16px;
   overflow: hidden;
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
-  background: white;
+  background: var(--bg-secondary);
   border: none;
   animation: fadeInUp 0.6s ease;
 }
@@ -615,7 +615,7 @@ const getScoreClass = (score) => {
 
 /* 统计数据 */
 .stat-item {
-  background-color: white;
+  background-color: var(--bg-secondary);
   padding: 1.5rem;
   border-radius: 12px;
   text-align: center;

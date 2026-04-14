@@ -608,7 +608,7 @@ onMounted(() => {
 
 .answer-section {
   padding: 15px;
-  background-color: #fff3e0;
+  background-color: var(--bg-secondary);
   border-radius: 8px;
 }
 
@@ -679,7 +679,7 @@ onMounted(() => {
   padding: 2px 8px;
   border-radius: 10px;
   font-size: 12px;
-  background-color: #fff8e1;
+  background-color: var(--bg-secondary);
   color: #ff8f00;
 }
 

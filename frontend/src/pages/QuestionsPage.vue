@@ -653,7 +653,7 @@ onMounted(async () => {
   transition: all 0.3s ease;
   border-radius: 8px;
   margin-bottom: 10px;
-  background: var(--white);
+  background: var(--bg-secondary);
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
 }
 
@@ -698,7 +698,7 @@ onMounted(async () => {
 }
 
 .question-content :deep(mark) {
-  background-color: #fff3cd;
+  background-color: var(--bg-secondary);
   padding: 2px 4px;
   border-radius: 3px;
   font-weight: 500;
