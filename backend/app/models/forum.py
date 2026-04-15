@@ -22,6 +22,7 @@ class ContentBlock:
     """内容块类型定义"""
     TEXT = "text"
     IMAGE = "image"
+    VIDEO = "video"
 
 
 class ForumPost(Base):

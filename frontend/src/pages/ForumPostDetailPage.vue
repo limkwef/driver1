@@ -85,10 +85,19 @@
                 </div>
                 <div v-else-if="block.type === 'image'" class="image-block q-mt-md q-mb-md">
                   <q-img
-                    :src="getImageUrl(block.content)"
+                    :src="getMediaUrl(block.content)"
                     class="post-image cursor-pointer"
-                    @click="previewImage(getImageUrl(block.content))"
+                    @click="previewMedia(getMediaUrl(block.content), block.type)"
                   />
+                </div>
+                <div v-else-if="block.type === 'video'" class="video-block q-mt-md q-mb-md">
+                  <video
+                    :src="getMediaUrl(block.content)"
+                    controls
+                    class="post-video"
+                  >
+                    您的浏览器不支持视频播放。
+                  </video>
                 </div>
               </div>
             </div>
@@ -396,8 +405,8 @@ import axios from 'axios'
 // 后端基础URL
 const API_BASE_URL = 'http://127.0.0.1:8000'
 
-// 处理图片URL
-const getImageUrl = (url) => {
+// 处理媒体URL
+const getMediaUrl = (url) => {
   if (!url || url === 'null' || url === 'undefined') {
     return ''
   }
@@ -407,6 +416,11 @@ const getImageUrl = (url) => {
   }
   // 如果是相对路径，添加基础URL
   return API_BASE_URL + url
+}
+
+// 处理图片URL（保持兼容）
+const getImageUrl = (url) => {
+  return getMediaUrl(url)
 }
 
 const route = useRoute()
@@ -771,6 +785,16 @@ const previewImage = (url) => {
   showImagePreview.value = true
 }
 
+const previewMedia = (url, type) => {
+  if (type === 'image') {
+    // 图片预览
+    previewImage(url)
+  } else if (type === 'video') {
+    // 视频预览，直接在新窗口打开
+    window.open(url, '_blank')
+  }
+}
+
 const goBack = () => {
   // 检查是否来自管理页面
   const fromAdmin = route.query.from === 'admin'
@@ -893,6 +917,12 @@ onMounted(() => {
   width: 200px;
   height: 200px;
   object-fit: cover;
+  border-radius: 8px;
+}
+
+.post-video {
+  max-width: 100%;
+  max-height: 400px;
   border-radius: 8px;
 }
 

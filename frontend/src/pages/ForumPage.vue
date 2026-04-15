@@ -9,7 +9,7 @@
             color="primary"
             icon="add"
             label="发布帖子"
-            @click="showCreateDialog = true"
+            @click="checkDraft"
             class="q-mr-sm"
           />
           <q-btn
@@ -149,24 +149,32 @@
         <q-card-section class="row items-center">
           <div class="text-h6">发布新帖子</div>
           <q-space />
-          <q-btn icon="close" flat round dense v-close-popup />
+          <q-btn icon="close" flat round dense @click="handleCloseClick" />
         </q-card-section>
 
         <q-card-section>
           <q-form @submit="createPost">
-            <q-select
-              v-model="newPost.category_id"
-              :options="categoryOptions"
-              label="选择板块"
-              option-value="id"
-              option-label="name"
-              emit-value
-              map-options
-              outlined
-              dense
-              class="q-mb-md"
-              :rules="[val => val || '请选择板块']"
-            />
+            <div class="q-mb-md">
+              <div class="text-subtitle2 q-mb-sm">选择板块</div>
+              <div class="category-tags">
+                <q-chip
+                  v-for="category in categories"
+                  :key="category.id"
+                  :color="newPost.category_id === category.id ? getCategoryColor(category.id) : 'grey-1'"
+                  :text-color="newPost.category_id === category.id ? 'white' : 'dark'"
+                  clickable
+                  :selected="newPost.category_id === category.id"
+                  @click="newPost.category_id = category.id"
+                  class="q-mr-sm q-mb-sm"
+                >
+                  <q-icon :name="getCategoryIcon(category.id)" class="q-mr-xs" />
+                  {{ category.name }}
+                </q-chip>
+              </div>
+              <div v-if="!newPost.category_id" class="text-red-500 text-sm q-mt-xs">
+                请选择板块
+              </div>
+            </div>
 
             <q-input
               v-model="newPost.title"
@@ -174,8 +182,15 @@
               outlined
               dense
               class="q-mb-md"
-              :rules="[val => val && val.length >= 2 || '标题至少2个字符']"
-            />
+              :rules="[val => val && val.length >= 2 || '标题至少2个字符', val => val && val.length <= 50 || '标题不能超过50个字符']"
+              :maxlength="50"
+            >
+              <template v-slot:append>
+                <span :class="{ 'text-red-500': newPost.title.length > 50 }">
+                  {{ newPost.title.length }}/50
+                </span>
+              </template>
+            </q-input>
 
             <!-- 内容编辑器 -->
             <div class="q-mb-md">
@@ -184,7 +199,6 @@
             </div>
 
             <div class="row justify-end">
-              <q-btn label="取消" flat v-close-popup class="q-mr-sm" />
               <q-btn
                 label="发布"
                 type="submit"
@@ -203,10 +217,12 @@
 import { ref, computed, onMounted, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from 'src/stores/auth-store'
+import { useQuasar } from 'quasar'
 import axios from 'axios'
 import ForumSearch from 'src/components/ForumSearch.vue'
 import ContentEditor from 'src/components/ContentEditor.vue'
 import CarouselComponent from 'src/components/CarouselComponent.vue'
+import { useDraft } from 'src/composables/useDraft'
 
 // 后端基础URL
 const API_BASE_URL = 'http://127.0.0.1:8000'
@@ -224,6 +240,7 @@ const getImageUrl = (url) => {
 
 const router = useRouter()
 const authStore = useAuthStore()
+const $q = useQuasar()
 
 const isLoggedIn = computed(() => authStore.isAuthenticated)
 
@@ -239,20 +256,98 @@ const searchQuery = ref('')
 const showCreateDialog = ref(false)
 const creating = ref(false)
 
-const newPost = ref({
+// 初始化草稿
+const initialPostData = {
   title: '',
   content: '',
   category_id: null,
   images: [],
   content_blocks: []
-})
+}
 
-const categoryOptions = computed(() => {
-  return categories.value.map(cat => ({
-    id: cat.id,
-    name: cat.name
-  }))
-})
+const { draft, loadDraft, saveDraft, clearDraft, setupAutoSave } = useDraft(initialPostData)
+const newPost = draft
+
+// 设置自动保存
+setupAutoSave()
+
+// 检查是否有草稿
+const checkDraft = () => {
+  try {
+    const savedDraft = localStorage.getItem('forum_post_draft')
+    if (!savedDraft) {
+      showCreateDialog.value = true
+      return
+    }
+    
+    const parsedDraft = JSON.parse(savedDraft)
+    
+    // 检查是否有真实内容（更加严谨的判断）
+    const hasRealContent = () => {
+      // 检查标题是否有非空内容（去除空格）
+      const hasTitle = parsedDraft.title && parsedDraft.title.trim().length > 0
+      
+      // 检查内容块是否有真实内容
+      const hasContentBlocks = () => {
+        if (!parsedDraft.content_blocks || parsedDraft.content_blocks.length === 0) {
+          return false
+        }
+        
+        // 检查每个内容块是否有真实内容
+        for (const block of parsedDraft.content_blocks) {
+          if (block.type === 'text' && block.content && block.content.trim().length > 0) {
+            return true
+          }
+          if (block.type === 'image' && block.content) {
+            return true
+          }
+          if (block.type === 'video' && block.content) {
+            return true
+          }
+        }
+        return false
+      }
+      
+      // 检查是否选择了板块
+      const hasCategory = parsedDraft.category_id !== null && parsedDraft.category_id !== undefined
+      
+      return hasTitle || hasContentBlocks() || hasCategory
+    }
+    
+    if (hasRealContent()) {
+      $q.dialog({
+        title: '恢复草稿',
+        message: '检测到上次未完成的草稿，是否恢复？',
+        persistent: true,
+        ok: {
+          label: '恢复',
+          color: 'primary'
+        },
+        cancel: {
+          label: '取消',
+          color: 'negative'
+        }
+      }).onOk(() => {
+        // 点击恢复按钮
+        loadDraft()
+        showCreateDialog.value = true
+      }).onCancel(() => {
+        // 点击取消按钮
+        clearDraft()
+        showCreateDialog.value = true
+      })
+    } else {
+      // 没有真实内容，清空草稿并直接打开发布页面
+      clearDraft()
+      showCreateDialog.value = true
+    }
+  } catch (error) {
+    console.error('检查草稿失败:', error)
+    showCreateDialog.value = true
+  }
+}
+
+
 
 const fetchCategories = async () => {
   try {
@@ -306,7 +401,7 @@ const createPost = async () => {
     
     await axios.post('/forum/posts', postData)
     showCreateDialog.value = false
-    resetNewPost()
+    clearDraft() // 发布成功后清空草稿
     fetchPosts()
   } catch (error) {
     console.error('发布帖子失败:', error)
@@ -315,13 +410,65 @@ const createPost = async () => {
   }
 }
 
-const resetNewPost = () => {
-  newPost.value = {
-    title: '',
-    content: '',
-    category_id: null,
-    images: [],
-    content_blocks: []
+// 处理关闭按钮点击
+const handleCloseClick = () => {
+  // 检查是否有真实内容（更加严谨的判断）
+  const hasRealContent = () => {
+    // 检查标题是否有非空内容（去除空格）
+    const hasTitle = newPost.value.title && newPost.value.title.trim().length > 0
+    
+    // 检查内容块是否有真实内容
+    const hasContentBlocks = () => {
+      if (!newPost.value.content_blocks || newPost.value.content_blocks.length === 0) {
+        return false
+      }
+      
+      // 检查每个内容块是否有真实内容
+      for (const block of newPost.value.content_blocks) {
+        if (block.type === 'text' && block.content && block.content.trim().length > 0) {
+          return true
+        }
+        if (block.type === 'image' && block.content) {
+          return true
+        }
+        if (block.type === 'video' && block.content) {
+          return true
+        }
+      }
+      return false
+    }
+    
+    // 检查是否选择了板块
+    const hasCategory = newPost.value.category_id !== null && newPost.value.category_id !== undefined
+    
+    return hasTitle || hasContentBlocks() || hasCategory
+  }
+  
+  if (hasRealContent()) {
+    $q.dialog({
+      title: '保存草稿',
+      message: '您有未发布的内容，是否保存为草稿？',
+      persistent: true,
+      ok: {
+        label: '保存',
+        color: 'primary'
+      },
+      cancel: {
+        label: '取消',
+        color: 'negative'
+      }
+    }).onOk(() => {
+      // 点击保存按钮
+      saveDraft() // 点击保存，保存草稿
+      showCreateDialog.value = false
+    }).onCancel(() => {
+      // 点击取消按钮
+      clearDraft() // 点击取消，清空草稿
+      showCreateDialog.value = false
+    })
+  } else {
+    // 没有真实内容，直接关闭对话框
+    showCreateDialog.value = false
   }
 }
 
@@ -381,6 +528,17 @@ const getCategoryColor = (categoryId) => {
 const getCategoryName = (categoryId) => {
   const category = categories.value.find(c => c.id === categoryId)
   return category ? category.name : '未知板块'
+}
+
+const getCategoryIcon = (categoryId) => {
+  const icons = {
+    1: 'article', // 科目一
+    2: 'directions_car', // 科目二
+    3: 'directions', // 科目三
+    4: 'assignment', // 科目四
+    5: 'forum' // 学车交流
+  }
+  return icons[categoryId] || 'category'
 }
 
 // 监听板块切换
@@ -543,5 +701,37 @@ onMounted(() => {
   display: flex;
   align-items: center;
   justify-content: center;
+}
+
+.category-tags {
+  display: flex;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+
+.category-tags .q-chip {
+  transition: all 0.3s ease;
+  border: 2px solid transparent;
+}
+
+.category-tags .q-chip:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+}
+
+.category-tags .q-chip.selected {
+  border: 2px solid currentColor;
+  box-shadow: 0 0 0 2px #fff, 0 2px 8px rgba(0, 0, 0, 0.2);
+  transform: translateY(-2px);
+}
+
+/* 未选中标签的样式 */
+.category-tags .q-chip:not(.selected) {
+  border: 2px solid #e0e0e0;
+}
+
+.category-tags .q-chip:not(.selected):hover {
+  border-color: #bdbdbd;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
 }
 </style>

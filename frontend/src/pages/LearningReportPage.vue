@@ -7,16 +7,25 @@
             <div class="text-h5">学习分析报告</div>
             <div class="text-caption text-grey">基于您的练习和考试数据生成</div>
           </div>
-          <div v-if="updateTime" class="text-caption text-grey">
-            更新时间: {{ updateTime }}
+          <div v-if="updateTimes[activeTab]" class="text-caption text-grey">
+            更新时间: {{ updateTimes[activeTab] }}
           </div>
         </div>
       </q-banner>
       <q-card-section>
-        <q-tabs v-model="activeTab" class="q-mb-4">
-          <q-tab name="subject1" label="科目一" />
-          <q-tab name="subject4" label="科目四" />
-        </q-tabs>
+        <div class="flex justify-between items-center q-mb-4">
+          <q-tabs v-model="activeTab">
+            <q-tab name="subject1" label="科目一" />
+            <q-tab name="subject4" label="科目四" />
+          </q-tabs>
+          <q-btn
+            label="刷新数据"
+            color="primary"
+            icon="refresh"
+            :loading="loading"
+            @click="refreshData"
+          />
+        </div>
 
         <div v-if="loading" class="q-my-8">
           <!-- 骨架屏 - 更贴近真实内容 -->
@@ -110,7 +119,7 @@
                     </tr>
                   </thead>
                   <tbody>
-                    <tr v-for="(chapter, index) in analysisData.chapter_analysis" :key="index" :class="index % 2 === 0 ? 'bg-white' : 'bg-gray-50'">
+                    <tr v-for="(chapter, index) in analysisData[activeTab].chapter_analysis" :key="index" :class="index % 2 === 0 ? 'bg-white' : 'bg-gray-50'">
                       <td class="p-3 border">{{ chapter.chapter }}</td>
                       <td class="p-3 border" :class="chapter.correct_rate < 60 ? 'text-red-600 font-medium' : 'text-green-600 font-medium'">
                         {{ chapter.correct_rate }}%
@@ -138,12 +147,12 @@
             </q-btn>
             
             <div v-if="showWeaknessAnalysis" class="q-mt-4" style="animation: slideDown 0.3s ease-out;">
-              <div v-if="analysisData.weak_chapters.length > 0">
+              <div v-if="analysisData[activeTab].weak_chapters.length > 0">
                 <q-card class="bg-blue-50 border-l-4 border-blue-400 q-mb-2">
                   <q-card-section>
                     <div class="text-blue-600 font-medium">薄弱章节</div>
                     <div class="q-mt-2">
-                      <div v-for="(chapter, index) in analysisData.weak_chapters" :key="index" class="q-mb-1">
+                      <div v-for="(chapter, index) in analysisData[activeTab].weak_chapters" :key="index" class="q-mb-1">
                         <span class="text-blue-600 mr-2">•</span>
                         {{ chapter }}
                       </div>
@@ -178,7 +187,7 @@
             <div v-if="showAISuggestions" class="q-mt-4" style="animation: slideDown 0.3s ease-out;">
               <q-card class="bg-blue-50 border-l-4 border-blue-400">
                 <q-card-section>
-                  <pre class="whitespace-pre-wrap">{{ analysisData.ai_report }}</pre>
+                  <pre class="whitespace-pre-wrap">{{ analysisData[activeTab].ai_report }}</pre>
                 </q-card-section>
               </q-card>
             </div>
@@ -199,7 +208,7 @@
             
             <div v-if="showRecommendedFocus" class="q-mt-4" style="animation: slideDown 0.3s ease-out;">
               <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
-                <div v-for="(focus, index) in analysisData.recommended_focus" :key="index">
+                <div v-for="(focus, index) in analysisData[activeTab].recommended_focus" :key="index">
                   <q-card class="bg-blue-50 border-l-4 border-blue-400">
                     <q-card-section>
                       <q-icon name="star" color="primary" class="q-mr-2" />
@@ -322,23 +331,108 @@ export default {
       showAISuggestions: false,
       showRecommendedFocus: false,
       analysisData: {
-        weak_chapters: [],
-        chapter_analysis: [],
-        ai_report: '',
-        recommended_focus: []
+        subject1: {
+          weak_chapters: [],
+          chapter_analysis: [],
+          ai_report: '',
+          recommended_focus: []
+        },
+        subject4: {
+          weak_chapters: [],
+          chapter_analysis: [],
+          ai_report: '',
+          recommended_focus: []
+        }
       },
+      updateTimes: {
+        subject1: null,
+        subject4: null
+      },
+      lastPracticeTime: null,
+      lastExamTime: null,
       recommendDialog: false,
       recommendLoading: false,
       recommendedQuestions: [],
       chartInstance: null,
       studyPlan: null,
-      planLoading: false,
-      updateTime: null
+      planLoading: false
     }
   },
   mounted() {
-    // 页面加载时自动调用AI接口，点击学习报告页面时触发分析
-    this.analyzeWeaknesses()
+    // 检查是否需要强制刷新数据
+    const needsRefresh = localStorage.getItem('learning_report_needs_refresh') === 'true'
+    if (needsRefresh) {
+      // 清除标志
+      localStorage.removeItem('learning_report_needs_refresh')
+      // 强制重新加载数据
+      this.lastPracticeTime = null
+      this.lastExamTime = null
+      // 清除缓存的分析数据
+      localStorage.removeItem('learning_report_data_subject1')
+      localStorage.removeItem('learning_report_data_subject4')
+      localStorage.removeItem('learning_report_update_time_subject1')
+      localStorage.removeItem('learning_report_update_time_subject4')
+    } else {
+      // 尝试从localStorage加载上次保存的时间值
+      const savedLastPracticeTime = localStorage.getItem('learning_report_last_practice_time')
+      const savedLastExamTime = localStorage.getItem('learning_report_last_exam_time')
+      
+      if (savedLastPracticeTime && savedLastPracticeTime !== '') {
+        this.lastPracticeTime = savedLastPracticeTime
+        console.log('从localStorage加载上次练习时间:', savedLastPracticeTime)
+      } else {
+        this.lastPracticeTime = null
+      }
+      
+      if (savedLastExamTime && savedLastExamTime !== '') {
+        this.lastExamTime = savedLastExamTime
+        console.log('从localStorage加载上次考试时间:', savedLastExamTime)
+      } else {
+        this.lastExamTime = null
+      }
+      
+      // 尝试从localStorage加载缓存的分析数据
+      try {
+        const savedSubject1Data = localStorage.getItem('learning_report_data_subject1')
+        const savedSubject4Data = localStorage.getItem('learning_report_data_subject4')
+        const savedSubject1UpdateTime = localStorage.getItem('learning_report_update_time_subject1')
+        const savedSubject4UpdateTime = localStorage.getItem('learning_report_update_time_subject4')
+        
+        if (savedSubject1Data) {
+          this.analysisData.subject1 = JSON.parse(savedSubject1Data)
+          console.log('从localStorage加载科目一缓存数据')
+        }
+        
+        if (savedSubject4Data) {
+          this.analysisData.subject4 = JSON.parse(savedSubject4Data)
+          console.log('从localStorage加载科目四缓存数据')
+        }
+        
+        if (savedSubject1UpdateTime) {
+          this.updateTimes.subject1 = savedSubject1UpdateTime
+        }
+        
+        if (savedSubject4UpdateTime) {
+          this.updateTimes.subject4 = savedSubject4UpdateTime
+        }
+      } catch (error) {
+        console.warn('从localStorage加载缓存数据失败:', error)
+      }
+    }
+    
+    // 获取用户最后一次练习和考试时间，然后加载数据
+    Promise.all([
+      this.getLastPracticeTime(),
+      this.getLastExamTime()
+    ]).then(() => {
+      // 页面加载时同时调用AI接口，加载科目一和科目四的分析数据
+      this.loadAllSubjectsData()
+    }).catch(error => {
+      console.error('获取时间失败:', error)
+      // 即使获取时间失败，也尝试加载数据
+      this.loadAllSubjectsData()
+    })
+    
     // 监听窗口resize事件，实现图表响应式
     window.addEventListener('resize', this.handleResize)
   },
@@ -358,8 +452,12 @@ export default {
       this.showWeaknessAnalysis = false
       this.showAISuggestions = false
       this.showRecommendedFocus = false
-      // 切换科目时重新分析
-      this.analyzeWeaknesses()
+      // 切换科目时自动展开第一个模块
+      this.showChapterAnalysis = true
+      // 使用nextTick确保DOM更新后再初始化图表
+      this.$nextTick(() => {
+        this.initChart()
+      })
     },
     showChapterAnalysis(newVal) {
       // 监听章节分析显示状态变化，展开时初始化图表
@@ -397,13 +495,13 @@ export default {
     
     updateChart() {
       // 更新图表数据
-      if (!this.chartInstance || this.analysisData.chapter_analysis.length === 0) {
+      if (!this.chartInstance || this.analysisData[this.activeTab].chapter_analysis.length === 0) {
         return
       }
 
-      const chapters = this.analysisData.chapter_analysis.map(item => item.chapter)
-      const correctRates = this.analysisData.chapter_analysis.map(item => item.correct_rate)
-      const totalQuestions = this.analysisData.chapter_analysis.map(item => item.total_questions)
+      const chapters = this.analysisData[this.activeTab].chapter_analysis.map(item => item.chapter)
+      const correctRates = this.analysisData[this.activeTab].chapter_analysis.map(item => item.correct_rate)
+      const totalQuestions = this.analysisData[this.activeTab].chapter_analysis.map(item => item.total_questions)
 
       const option = {
         title: {
@@ -581,17 +679,25 @@ export default {
       this.chartInstance.setOption(option)
     },
     
-    async analyzeWeaknesses() {
-      this.loading = true
-      this.error = null
+    async analyzeWeaknesses(subject) {
+      const targetSubject = subject || this.activeTab
       try {
         const response = await axios.post('/ai/analyze', {
-          subject: this.activeTab
+          subject: targetSubject
         })
-        this.analysisData = response.data
+        this.analysisData[targetSubject] = response.data
+        
+        // 保存分析数据到localStorage
+        try {
+          localStorage.setItem(`learning_report_data_${targetSubject}`, JSON.stringify(response.data))
+          console.log(`已保存${targetSubject}分析数据到localStorage`)
+        } catch (storageError) {
+          console.warn(`保存${targetSubject}分析数据到localStorage失败:`, storageError)
+        }
+        
         // 设置更新时间
         const now = new Date()
-        this.updateTime = now.toLocaleString('zh-CN', {
+        this.updateTimes[targetSubject] = now.toLocaleString('zh-CN', {
           year: 'numeric',
           month: '2-digit',
           day: '2-digit',
@@ -599,18 +705,218 @@ export default {
           minute: '2-digit',
           second: '2-digit'
         })
-        // 获取数据后自动展开第一个模块
-        this.showChapterAnalysis = true
-        // 使用nextTick确保DOM更新后再初始化图表
-        this.$nextTick(() => {
-          this.initChart()
-        })
-        notificationService.success('分析成功，已生成学习报告')
+        
+        // 保存更新时间到localStorage
+        try {
+          localStorage.setItem(`learning_report_update_time_${targetSubject}`, this.updateTimes[targetSubject])
+        } catch (storageError) {
+          console.warn(`保存${targetSubject}更新时间到localStorage失败:`, storageError)
+        }
+        
+        // 如果是当前选中的科目，自动展开第一个模块并初始化图表
+        if (targetSubject === this.activeTab) {
+          this.showChapterAnalysis = true
+          // 使用nextTick确保DOM更新后再初始化图表
+          this.$nextTick(() => {
+            this.initChart()
+          })
+        }
+        return true
       } catch (error) {
-        console.error('分析薄弱点失败:', error)
-        const errorMessage = '分析失败，请稍后重试'
+        console.error(`分析${targetSubject === 'subject1' ? '科目一' : '科目四'}薄弱点失败:`, error)
+        const errorMessage = `${targetSubject === 'subject1' ? '科目一' : '科目四'}分析失败，请稍后重试`
         this.error = errorMessage
         notificationService.error(errorMessage)
+        return false
+      }
+    },
+
+    async getLastPracticeTime() {
+      try {
+        const response = await axios.get('/practice/last-practice-time')
+        this.lastPracticeTime = response.data.last_practice_time
+        
+        // 保存到localStorage（即使为null也保存为空字符串）
+        const timeToStore = this.lastPracticeTime || ''
+        localStorage.setItem('learning_report_last_practice_time', timeToStore)
+        
+        return this.lastPracticeTime
+      } catch (error) {
+        console.error('获取最后一次练习时间失败:', error)
+        this.lastPracticeTime = null
+        // 保存空字符串到localStorage
+        localStorage.setItem('learning_report_last_practice_time', '')
+        return null
+      }
+    },
+
+    async getLastExamTime() {
+      try {
+        const response = await axios.get('/practice/last-exam-time')
+        this.lastExamTime = response.data.last_exam_time
+        
+        // 保存到localStorage（即使为null也保存为空字符串）
+        const timeToStore = this.lastExamTime || ''
+        localStorage.setItem('learning_report_last_exam_time', timeToStore)
+        
+        return this.lastExamTime
+      } catch (error) {
+        console.error('获取最后一次考试时间失败:', error)
+        this.lastExamTime = null
+        // 保存空字符串到localStorage
+        localStorage.setItem('learning_report_last_exam_time', '')
+        return null
+      }
+    },
+
+    async loadAllSubjectsData() {
+      this.loading = true
+      this.error = null
+      try {
+        // 检查是否需要重新加载数据
+        const shouldReload = await this.shouldReloadData()
+        
+        if (shouldReload) {
+          console.log('需要重新加载数据，开始获取新的分析数据')
+          // 并行请求科目一和科目四的数据
+          const results = await Promise.allSettled([
+            this.analyzeWeaknesses('subject1'),
+            this.analyzeWeaknesses('subject4')
+          ])
+          
+          // 检查是否有成功加载的数据
+          const successCount = results.filter(r => r.status === 'fulfilled' && r.value === true).length
+          if (successCount > 0) {
+            notificationService.success('分析成功，已生成学习报告')
+          }
+        } else {
+          // 使用缓存的数据
+          console.log('使用缓存的分析数据')
+          // 检查是否有缓存的数据（从localStorage加载后，内存中应该有数据）
+          const hasCachedData = this.analysisData.subject1.chapter_analysis.length > 0 || 
+                               this.analysisData.subject4.chapter_analysis.length > 0
+          
+          if (hasCachedData) {
+            console.log('有缓存数据，直接显示')
+            // 自动展开第一个模块
+            this.showChapterAnalysis = true
+            // 使用nextTick确保DOM更新后再初始化图表
+            this.$nextTick(() => {
+              this.initChart()
+            })
+            // 立即结束加载状态
+            this.loading = false
+          } else {
+            console.log('没有缓存数据，仍然需要加载')
+            // 如果没有缓存数据，仍然需要加载
+            await Promise.allSettled([
+              this.analyzeWeaknesses('subject1'),
+              this.analyzeWeaknesses('subject4')
+            ])
+          }
+        }
+      } catch (error) {
+        console.error('加载数据失败:', error)
+      } finally {
+        this.loading = false
+      }
+    },
+
+    async shouldReloadData() {
+      try {
+        // 并行获取当前最新的练习和考试时间
+        const [practiceResponse, examResponse] = await Promise.allSettled([
+          axios.get('/practice/last-practice-time'),
+          axios.get('/practice/last-exam-time')
+        ])
+        
+        const currentLastPracticeTime = practiceResponse.status === 'fulfilled' 
+          ? practiceResponse.value.data.last_practice_time 
+          : null
+        const currentLastExamTime = examResponse.status === 'fulfilled' 
+          ? examResponse.value.data.last_exam_time 
+          : null
+        
+        console.log('数据更新检查:')
+        console.log('上次练习时间:', this.lastPracticeTime)
+        console.log('当前练习时间:', currentLastPracticeTime)
+        console.log('上次考试时间:', this.lastExamTime)
+        console.log('当前考试时间:', currentLastExamTime)
+        
+        let needsReload = false
+        
+        // 检查练习时间是否有变化
+        // 将null和空字符串视为相等
+        const lastPracticeTimeNormalized = this.lastPracticeTime || ''
+        const currentLastPracticeTimeNormalized = currentLastPracticeTime || ''
+        
+        if (!this.lastPracticeTime && currentLastPracticeTime) {
+          // 如果没有上次练习时间，但有当前练习时间，需要加载数据
+          console.log('没有上次练习时间，但有当前练习时间，需要加载数据')
+          this.lastPracticeTime = currentLastPracticeTime
+          needsReload = true
+        } else if (lastPracticeTimeNormalized !== currentLastPracticeTimeNormalized) {
+          // 练习时间有变化，需要重新加载
+          console.log('练习时间有变化，需要重新加载')
+          this.lastPracticeTime = currentLastPracticeTime
+          needsReload = true
+        } else {
+          console.log('练习时间没有变化')
+        }
+        
+        // 检查考试时间是否有变化
+        // 将null和空字符串视为相等
+        const lastExamTimeNormalized = this.lastExamTime || ''
+        const currentLastExamTimeNormalized = currentLastExamTime || ''
+        
+        if (!this.lastExamTime && currentLastExamTime) {
+          // 如果没有上次考试时间，但有当前考试时间，需要加载数据
+          console.log('没有上次考试时间，但有当前考试时间，需要加载数据')
+          this.lastExamTime = currentLastExamTime
+          needsReload = true
+        } else if (lastExamTimeNormalized !== currentLastExamTimeNormalized) {
+          // 考试时间有变化，需要重新加载
+          console.log('考试时间有变化，需要重新加载')
+          this.lastExamTime = currentLastExamTime
+          needsReload = true
+        } else {
+          console.log('考试时间没有变化')
+        }
+        
+        console.log('最终决定是否需要重新加载:', needsReload)
+        return needsReload
+      } catch (error) {
+        console.error('检查数据更新状态失败:', error)
+        // 如果检查失败，默认重新加载数据
+        return true
+      }
+    },
+
+    async refreshData() {
+      // 强制重新加载数据
+      this.loading = true
+      try {
+        // 获取最新的练习和考试时间
+        await Promise.allSettled([
+          this.getLastPracticeTime(),
+          this.getLastExamTime()
+        ])
+        // 重新加载所有数据
+        const results = await Promise.allSettled([
+          this.analyzeWeaknesses('subject1'),
+          this.analyzeWeaknesses('subject4')
+        ])
+        
+        // 检查是否有成功加载的数据
+        const successCount = results.filter(r => r.status === 'fulfilled' && r.value === true).length
+        if (successCount > 0) {
+          notificationService.success('数据刷新成功')
+        } else {
+          notificationService.error('数据刷新失败，请稍后重试')
+        }
+      } catch (error) {
+        console.error('刷新数据失败:', error)
+        notificationService.error('刷新数据失败，请稍后重试')
       } finally {
         this.loading = false
       }
@@ -649,7 +955,7 @@ export default {
       
       // 模拟生成学习计划
       setTimeout(() => {
-        const weakChapters = this.analysisData.weak_chapters
+        const weakChapters = this.analysisData[this.activeTab].weak_chapters
         const plan = []
         
         // 生成7天学习计划

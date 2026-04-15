@@ -15,11 +15,23 @@
     <!-- 图片块 -->
     <div v-else-if="block.type === 'image'" class="image-block">
       <q-img
-        :src="getImageUrl(block.content)"
+        :src="getMediaUrl(block.content)"
         style="max-height: 300px; object-fit: contain"
         class="rounded cursor-pointer"
-        @click="previewImage(getImageUrl(block.content))"
+        @click="previewMedia(block.content)"
       />
+    </div>
+    
+    <!-- 视频块 -->
+    <div v-else-if="block.type === 'video'" class="video-block">
+      <video
+        :src="getMediaUrl(block.content)"
+        controls
+        style="max-width: 100%; max-height: 400px"
+        class="rounded"
+      >
+        您的浏览器不支持视频播放。
+      </video>
     </div>
 
     <!-- 操作按钮 -->
@@ -84,7 +96,7 @@ watch(() => props.block.content, (newVal) => {
 
 const API_BASE_URL = 'http://127.0.0.1:8000'
 
-const getImageUrl = (url) => {
+const getMediaUrl = (url) => {
   if (!url) return ''
   if (url.startsWith('http://') || url.startsWith('https://')) {
     return url
@@ -108,11 +120,11 @@ const remove = () => {
   emit('remove', props.index)
 }
 
-// 预览图片
-const previewImage = (url) => {
+// 预览媒体
+const previewMedia = (url) => {
   // 这里可以通过emit或者其他方式打开预览
   // 暂时使用window.open
-  window.open(url, '_blank')
+  window.open(getMediaUrl(url), '_blank')
 }
 </script>
 

@@ -155,6 +155,37 @@ def delete_post(
     return {"message": "帖子删除成功"}
 
 
+class BatchDeleteRequest(BaseModel):
+    post_ids: List[int]
+
+
+@router.post("/posts/batch/delete")
+def batch_delete_posts(
+    data: BatchDeleteRequest,
+    db: Session = Depends(get_db),
+    current_user: UserModel = Depends(verify_admin)
+):
+    """批量删除帖子"""
+    # 验证帖子是否存在
+    posts = db.query(ForumPostModel).filter(ForumPostModel.id.in_(data.post_ids)).all()
+    if len(posts) != len(data.post_ids):
+        raise HTTPException(status_code=404, detail="部分帖子不存在")
+    
+    # 批量删除帖子及相关评论
+    for post_id in data.post_ids:
+        # 删除相关评论
+        comments = db.query(ForumCommentModel).filter(ForumCommentModel.post_id == post_id).all()
+        for comment in comments:
+            db.delete(comment)
+        
+        # 删除帖子
+        post = db.query(ForumPostModel).filter(ForumPostModel.id == post_id).first()
+        db.delete(post)
+    
+    db.commit()
+    return {"message": "批量删除成功"}
+
+
 @router.get("/dashboard")
 def get_dashboard(
     db: Session = Depends(get_db),

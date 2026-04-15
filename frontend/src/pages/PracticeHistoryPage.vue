@@ -57,7 +57,16 @@
 
     <q-card class="history-list-card">
       <q-card-section>
-        <div class="text-h6">练习历史</div>
+        <div class="flex items-center justify-between">
+          <div class="text-h6">练习历史</div>
+          <q-btn
+            v-if="selectedHistory.length > 0"
+            label="批量删除"
+            color="negative"
+            icon="delete"
+            @click="batchDeleteHistory"
+          />
+        </div>
       </q-card-section>
 
       <q-card-section>
@@ -84,6 +93,9 @@
             :key="item.id"
             class="history-item"
           >
+            <q-item-section>
+              <q-checkbox v-model="selectedHistory" :val="item.id" />
+            </q-item-section>
             <q-item-section avatar>
               <q-avatar
                 :color="getRateColor(item.correct_rate)"
@@ -168,6 +180,7 @@ const stats = ref({
 const page = ref(1)
 const pageSize = ref(10)
 const total = ref(0)
+const selectedHistory = ref([])
 
 const subjectStats = computed(() => stats.value.subject_stats || [])
 
@@ -256,6 +269,36 @@ const deleteHistory = async (item) => {
       $q.notify({
         type: 'negative',
         message: '删除失败，请稍后重试'
+      })
+    }
+  })
+}
+
+const batchDeleteHistory = async () => {
+  if (selectedHistory.value.length === 0) return
+  
+  $q.dialog({
+    title: '确认批量删除',
+    message: `确定要删除选中的 ${selectedHistory.value.length} 条练习记录吗？此操作不可恢复。`,
+    cancel: true,
+    persistent: true
+  }).onOk(async () => {
+    try {
+      await axios.post('/practice/history/batch-delete', {
+        ids: selectedHistory.value
+      })
+      $q.notify({
+        type: 'positive',
+        message: '批量删除成功'
+      })
+      selectedHistory.value = []
+      loadHistory()
+      loadStats()
+    } catch (error) {
+      console.error('批量删除练习记录失败:', error)
+      $q.notify({
+        type: 'negative',
+        message: '批量删除失败，请稍后重试'
       })
     }
   })
@@ -362,6 +405,12 @@ onMounted(() => {
 
 .history-item {
   padding: 15px;
+}
+
+.history-item .q-item__section:first-child {
+  flex: 0 0 auto;
+  width: 40px;
+  padding-right: 10px;
 }
 
 .subject-badge {

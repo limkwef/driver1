@@ -347,41 +347,55 @@ def get_following_posts(
 
 
 @router.post("/upload")
-async def upload_image(
+async def upload_file(
     file: UploadFile = File(...),
     current_user: User = Depends(get_current_user)
 ):
-    """上传图片"""
+    """上传文件（图片/视频）"""
     # 验证文件类型
-    allowed_extensions = {"jpg", "jpeg", "png", "gif", "webp"}
+    allowed_image_extensions = {"jpg", "jpeg", "png", "gif", "webp"}
+    allowed_video_extensions = {"mp4", "mov", "avi", "wmv", "flv", "mkv"}
+    allowed_extensions = allowed_image_extensions.union(allowed_video_extensions)
+    
     file_extension = file.filename.split(".")[-1].lower()
     
     if file_extension not in allowed_extensions:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="只允许上传图片文件 (jpg, jpeg, png, gif, webp)"
+            detail="只允许上传图片文件 (jpg, jpeg, png, gif, webp) 和视频文件 (mp4, mov, avi, wmv, flv, mkv)"
         )
     
-    # 验证文件大小（限制10MB）
-    file_size = 0
+    # 验证文件大小
     content = await file.read()
     file_size = len(content)
     
-    if file_size > 10 * 1024 * 1024:
+    if file_extension in allowed_image_extensions and file_size > 10 * 1024 * 1024:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="文件大小不能超过10MB"
+            detail="图片文件大小不能超过10MB"
         )
+    elif file_extension in allowed_video_extensions and file_size > 50 * 1024 * 1024:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="视频文件大小不能超过50MB"
+        )
+    
+    # 确定存储目录
+    if file_extension in allowed_image_extensions:
+        upload_dir = os.path.join("static", "images")
+        file_url_prefix = "/static/images/"
+    else:
+        upload_dir = os.path.join("static", "videos")
+        file_url_prefix = "/static/videos/"
+    
+    # 确保目录存在
+    if not os.path.exists(upload_dir):
+        os.makedirs(upload_dir)
     
     # 生成唯一文件名
     unique_id = str(uuid.uuid4())
     timestamp = datetime.now().strftime("%Y%m%d")
     filename = f"{timestamp}_{unique_id}.{file_extension}"
-    
-    # 确保目录存在
-    upload_dir = os.path.join("static", "images")
-    if not os.path.exists(upload_dir):
-        os.makedirs(upload_dir)
     
     # 保存文件
     file_path = os.path.join(upload_dir, filename)
@@ -389,47 +403,59 @@ async def upload_image(
         f.write(content)
     
     # 返回文件URL
-    file_url = f"/static/images/{filename}"
+    file_url = f"{file_url_prefix}{filename}"
     
     return {
         "filename": filename,
         "url": file_url,
-        "size": file_size
+        "size": file_size,
+        "type": "video" if file_extension in allowed_video_extensions else "image"
     }
 
 
 @router.post("/upload/multiple")
-async def upload_multiple_images(
+async def upload_multiple_files(
     files: List[UploadFile] = File(...),
     current_user: User = Depends(get_current_user)
 ):
-    """批量上传图片"""
+    """批量上传文件（图片/视频）"""
     results = []
     
     for file in files:
         # 验证文件类型
-        allowed_extensions = {"jpg", "jpeg", "png", "gif", "webp"}
+        allowed_image_extensions = {"jpg", "jpeg", "png", "gif", "webp"}
+        allowed_video_extensions = {"mp4", "mov", "avi", "wmv", "flv", "mkv"}
+        allowed_extensions = allowed_image_extensions.union(allowed_video_extensions)
         file_extension = file.filename.split(".")[-1].lower()
         
         if file_extension not in allowed_extensions:
             continue
         
-        # 验证文件大小（限制10MB）
+        # 验证文件大小
         content = await file.read()
         file_size = len(content)
         
-        if file_size > 10 * 1024 * 1024:
+        if file_extension in allowed_image_extensions and file_size > 10 * 1024 * 1024:
             continue
+        elif file_extension in allowed_video_extensions and file_size > 50 * 1024 * 1024:
+            continue
+        
+        # 确定存储目录
+        if file_extension in allowed_image_extensions:
+            upload_dir = os.path.join("static", "images")
+            file_url_prefix = "/static/images/"
+        else:
+            upload_dir = os.path.join("static", "videos")
+            file_url_prefix = "/static/videos/"
+        
+        # 确保目录存在
+        if not os.path.exists(upload_dir):
+            os.makedirs(upload_dir)
         
         # 生成唯一文件名
         unique_id = str(uuid.uuid4())
         timestamp = datetime.now().strftime("%Y%m%d")
         filename = f"{timestamp}_{unique_id}.{file_extension}"
-        
-        # 确保目录存在
-        upload_dir = os.path.join("static", "images")
-        if not os.path.exists(upload_dir):
-            os.makedirs(upload_dir)
         
         # 保存文件
         file_path = os.path.join(upload_dir, filename)
@@ -437,14 +463,15 @@ async def upload_multiple_images(
             f.write(content)
         
         # 添加到结果
-        file_url = f"/static/images/{filename}"
+        file_url = f"{file_url_prefix}{filename}"
         results.append({
             "filename": filename,
             "url": file_url,
-            "size": file_size
+            "size": file_size,
+            "type": "video" if file_extension in allowed_video_extensions else "image"
         })
     
     return {
-        "images": results,
+        "files": results,
         "count": len(results)
     }

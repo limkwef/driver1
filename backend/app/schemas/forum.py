@@ -9,8 +9,8 @@ import json
 
 class ContentBlockItem(BaseModel):
     """内容块项"""
-    type: str = Field(..., pattern="^(text|image)$", description="内容块类型：text/image")
-    content: str = Field(..., description="内容（文字或图片URL）")
+    type: str = Field(..., pattern="^(text|image|video)$", description="内容块类型：text/image/video")
+    content: str = Field(..., description="内容（文字、图片URL或视频URL）")
     order: int = Field(default=0, description="排序顺序")
 
 

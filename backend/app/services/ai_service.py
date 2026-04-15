@@ -357,3 +357,67 @@ class AIService:
             print(f"调用DeepSeek API失败: {str(e)}")
             # 如果API调用失败，返回默认回复
             return "抱歉，我暂时无法连接到AI服务，请稍后重试。"
+    
+    @classmethod
+    def analyze_question(
+        cls,
+        db: Session,
+        question_id: int,
+        user_id: int
+    ) -> Dict[str, str]:
+        """AI解析题目"""
+        try:
+            # 尝试从缓存获取
+            cache_key = f"question_analysis:{question_id}"
+            cached_result = redis_client.get(cache_key)
+            if cached_result:
+                return cached_result
+            
+            # 获取题目信息
+            question = db.query(Question).filter(Question.id == question_id).first()
+            if not question:
+                return {"analysis": "题目不存在"}
+            
+            # 构建提示词
+            system_prompt = """你是一位专业的驾照考试题目解析专家，擅长解析科目一和科目四的题目。
+
+请根据以下题目信息，生成详细的解析：
+1. 解析要清晰易懂，帮助用户理解题目考点
+2. 解释正确答案的原因
+3. 分析错误选项的问题所在
+4. 提供相关的交通法规知识点
+5. 直接输出纯文本，不要包含任何Markdown格式（如**加粗**、*斜体*、#标题、-列表等）
+6. 不要使用任何特殊符号或格式标记
+7. 使用自然语言段落或简单数字编号即可"""
+            
+            # 构建题目内容
+            question_content = f"题目内容：{question.content}\n\n"
+            
+            # 添加选项
+            if question.options:
+                question_content += "选项：\n"
+                for key, value in question.options.items():
+                    question_content += f"{key}. {value}\n"
+            
+            # 添加正确答案
+            question_content += f"\n正确答案：{question.correct_answer}\n"
+            
+            # 构建消息列表
+            messages = [
+                {"role": "system", "content": system_prompt},
+                {"role": "user", "content": question_content}
+            ]
+            
+            # 调用DeepSeek API
+            analysis = cls._call_deepseek_api_chat(messages)
+            
+            # 缓存结果
+            result = {"analysis": analysis}
+            redis_client.set(cache_key, result, expire=3600)
+            
+            return result
+        except Exception as e:
+            print(f"解析题目时出错: {str(e)}")
+            print(traceback.format_exc())
+            # 返回默认数据
+            return {"analysis": f"解析失败: {str(e)}"}

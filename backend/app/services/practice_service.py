@@ -273,6 +273,65 @@ class PracticeService:
         return False
 
     @classmethod
+    def batch_delete_practice_sessions(
+        cls,
+        db: Session,
+        session_ids: List[int],
+        user_id: int
+    ) -> int:
+        """批量删除练习记录"""
+        # 过滤出属于当前用户的记录
+        sessions = db.query(PracticeSession).filter(
+            PracticeSession.id.in_(session_ids),
+            PracticeSession.user_id == user_id
+        ).all()
+
+        # 批量删除
+        for session in sessions:
+            db.delete(session)
+
+        db.commit()
+
+        return len(sessions)
+
+    @classmethod
+    def get_last_practice_time(
+        cls,
+        db: Session,
+        user_id: int
+    ) -> Optional[str]:
+        """获取用户最后一次练习的时间"""
+        # 查询用户最后一次练习的时间
+        last_session = db.query(PracticeSession).filter(
+            PracticeSession.user_id == user_id
+        ).order_by(PracticeSession.create_time.desc()).first()
+        
+        if last_session:
+            return last_session.create_time.isoformat()
+        
+        # 如果没有练习记录，返回None
+        return None
+
+    @classmethod
+    def get_last_exam_time(
+        cls,
+        db: Session,
+        user_id: int
+    ) -> Optional[str]:
+        """获取用户最后一次考试的时间"""
+        # 查询用户最后一次考试的时间
+        from app.models.user_answer import ExamSession
+        last_exam = db.query(ExamSession).filter(
+            ExamSession.user_id == user_id
+        ).order_by(ExamSession.end_time.desc()).first()
+        
+        if last_exam and last_exam.end_time:
+            return last_exam.end_time.isoformat()
+        
+        # 如果没有考试记录，返回None
+        return None
+
+    @classmethod
     def update_session_result(
         cls,
         db: Session,

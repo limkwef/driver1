@@ -166,21 +166,39 @@
           label="结束练习"
           flat
           color="grey"
-          @click="endPractice"
+          @click="showEndPracticeDialog = true"
         />
       </q-card-section>
     </q-card>
+
+    <!-- 结束练习对话框 -->
+    <q-dialog v-model="showEndPracticeDialog" persistent no-focus>
+      <q-card style="width: 300px;">
+        <q-card-section>
+          <div class="text-center">
+            确定要结束练习吗？
+          </div>
+        </q-card-section>
+        <q-card-actions align="center">
+          <q-btn @click="showEndPracticeDialog = false" color="grey">取消</q-btn>
+          <q-btn @click="confirmEndPractice" color="primary">确认</q-btn>
+        </q-card-actions>
+      </q-card>
+    </q-dialog>
   </q-page>
 </template>
 
 <script setup>
-import { onMounted } from 'vue'
+import { onMounted, ref } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { usePracticeStore } from 'src/stores/practice-store'
 
 const router = useRouter()
 const route = useRoute()
 const practiceStore = usePracticeStore()
+
+// 对话框状态
+const showEndPracticeDialog = ref(false)
 
 // 方法
 const startPractice = async () => {
@@ -215,10 +233,11 @@ const finishPractice = () => {
   practiceStore.endPractice()
 }
 
-const endPractice = () => {
-  if (confirm('确定要结束练习吗？')) {
-    practiceStore.endPractice()
-  }
+const confirmEndPractice = () => {
+  practiceStore.endPractice()
+  showEndPracticeDialog.value = false
+  // 设置数据更新标志，通知学习分析报告页面需要重新加载数据
+  localStorage.setItem('learning_report_needs_refresh', 'true')
 }
 
 // 从路由参数加载练习（收藏夹/错题集练习）

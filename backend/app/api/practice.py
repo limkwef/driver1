@@ -473,6 +473,57 @@ def delete_practice_history(
     return {"message": "删除成功"}
 
 
+@router.post("/history/batch-delete")
+def batch_delete_practice_history(
+    request: dict,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    """批量删除练习记录"""
+    ids = request.get("ids", [])
+    if not ids:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="缺少要删除的记录ID"
+        )
+
+    success = PracticeService.batch_delete_practice_sessions(
+        db=db,
+        session_ids=ids,
+        user_id=current_user.id
+    )
+
+    return {"message": f"成功删除 {success} 条记录"}
+
+
+@router.get("/last-practice-time")
+def get_last_practice_time(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    """获取用户最后一次练习的时间"""
+    last_practice_time = PracticeService.get_last_practice_time(
+        db=db,
+        user_id=current_user.id
+    )
+    
+    return {"last_practice_time": last_practice_time}
+
+
+@router.get("/last-exam-time")
+def get_last_exam_time(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    """获取用户最后一次考试的时间"""
+    last_exam_time = PracticeService.get_last_exam_time(
+        db=db,
+        user_id=current_user.id
+    )
+    
+    return {"last_exam_time": last_exam_time}
+
+
 @router.delete("/exam/{session_id}")
 def delete_exam_session(
     session_id: int,

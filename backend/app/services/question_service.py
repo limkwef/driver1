@@ -63,7 +63,7 @@ class QuestionService:
             query = query.filter(Question.question_type == question_type)
 
         # 随机排序并限制数量
-        questions = query.order_by(func.rand()).limit(count).all()
+        questions = query.order_by(func.random()).limit(count).all()
         return questions
 
     @classmethod

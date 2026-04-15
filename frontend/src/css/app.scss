@@ -302,16 +302,8 @@ h6, .text-h6 {
   transition: all var(--transition-fast);
 }
 
-.q-checkbox:hover {
-  transform: scale(1.1);
-}
-
 .q-radio {
   transition: all var(--transition-fast);
-}
-
-.q-radio:hover {
-  transform: scale(1.1);
 }
 
 /* 全局滚动条样式 */

@@ -114,7 +114,7 @@
 
           <q-item clickable v-ripple to="/exam" active-class="bg-primary text-white">
             <q-item-section avatar>
-              <q-icon name="quiz" />
+              <q-icon name="assignment" />
             </q-item-section>
             <q-item-section>
               <q-item-label>模拟考试</q-item-label>
@@ -400,7 +400,7 @@
         />
         <q-tab
           name="exam"
-          icon="quiz"
+          icon="assignment"
           label="考试"
           @click="navigateTo('/exam')"
           class="mobile-tab-item"

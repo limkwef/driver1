@@ -257,7 +257,39 @@
             :loading="favoriteLoading"
             @click="toggleFavorite"
           />
+          <q-btn
+            label="AI解析"
+            color="primary"
+            icon="psychology"
+            :loading="aiLoading"
+            @click="analyzeWithAI"
+          />
         </q-card-actions>
+
+        <!-- AI解析结果对话框 -->
+        <q-dialog v-model="showAIResultDialog" no-focus>
+          <q-card style="width: 90vw; max-width: 600px;">
+            <q-card-section class="row items-center bg-primary text-white">
+              <div class="text-h6">AI题目解析</div>
+              <q-space />
+              <q-btn icon="close" flat round dense v-close-popup />
+            </q-card-section>
+            <q-card-section v-if="aiAnalysisResult">
+              <div class="ai-analysis-content">
+                {{ aiAnalysisResult }}
+              </div>
+            </q-card-section>
+            <q-card-section v-else-if="aiLoading">
+              <div class="flex justify-center items-center">
+                <q-spinner size="40px" color="primary" />
+                <span class="q-ml-4">AI正在解析题目...</span>
+              </div>
+            </q-card-section>
+            <q-card-actions align="right">
+              <q-btn label="关闭" color="grey" v-close-popup />
+            </q-card-actions>
+          </q-card>
+        </q-dialog>
       </q-card>
     </q-dialog>
   </q-page>
@@ -281,6 +313,11 @@ const showDetailDialog = ref(false)
 const selectedQuestion = ref(null)
 const isFavorited = ref(false)
 const favoriteLoading = ref(false)
+
+// AI解析相关
+const aiLoading = ref(false)
+const showAIResultDialog = ref(false)
+const aiAnalysisResult = ref(null)
 
 const searchKeyword = ref('')
 const showAdvancedFilters = ref(false)
@@ -510,6 +547,29 @@ const toggleFavorite = async () => {
     })
   } finally {
     favoriteLoading.value = false
+  }
+}
+
+const analyzeWithAI = async () => {
+  if (!selectedQuestion.value) return
+
+  aiLoading.value = true
+  showAIResultDialog.value = true
+  aiAnalysisResult.value = null
+
+  try {
+    const response = await axios.post('/ai/analyze-question', {
+      question_id: selectedQuestion.value.id
+    })
+    aiAnalysisResult.value = response.data.analysis
+  } catch (err) {
+    console.error('AI解析失败:', err)
+    $q.notify({
+      type: 'negative',
+      message: 'AI解析失败，请稍后重试'
+    })
+  } finally {
+    aiLoading.value = false
   }
 }
 
@@ -885,6 +945,12 @@ onMounted(async () => {
   background-color: #e3f2fd;
   border-radius: 8px;
   color: #1976d2;
+}
+
+.ai-analysis-content {
+  line-height: 1.6;
+  white-space: pre-wrap;
+  word-break: break-word;
 }
 
 @media (max-width: 768px) {

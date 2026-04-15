@@ -30,7 +30,15 @@
         icon="add_photo_alternate"
         label="添加图片"
         color="secondary"
+        class="q-mr-sm"
         @click="triggerImageUpload"
+      />
+      <q-btn
+        outline
+        icon="video_library"
+        label="添加视频"
+        color="accent"
+        @click="triggerVideoUpload"
       />
     </div>
 
@@ -42,11 +50,26 @@
       style="display: none"
       @change="handleImageUpload"
     />
+    
+    <!-- 视频上传输入框 -->
+    <input
+      ref="videoInput"
+      type="file"
+      accept="video/*"
+      style="display: none"
+      @change="handleVideoUpload"
+    />
+    
+    <!-- 字数统计 -->
+    <div class="word-count" :class="{ 'text-orange-500': totalWords > 800, 'text-red-500': totalWords > 1000 }">
+      {{ totalWords }}/1000
+      <span v-if="totalWords > 800" class="warning-text">{{ totalWords > 1000 ? '已超出字数限制' : '接近字数限制' }}</span>
+    </div>
   </div>
 </template>
 
 <script setup>
-import { ref, watch } from 'vue'
+import { ref, watch, computed } from 'vue'
 import { useQuasar } from 'quasar'
 import axios from 'axios'
 import ContentBlock from './ContentBlock.vue'
@@ -62,6 +85,7 @@ const emit = defineEmits(['update:modelValue'])
 
 const $q = useQuasar()
 const fileInput = ref(null)
+const videoInput = ref(null)
 const blocks = ref(props.modelValue.length > 0 ? props.modelValue : [])
 
 // 同步外部变化
@@ -76,6 +100,16 @@ watch(blocks, (newVal) => {
   emit('update:modelValue', newVal)
 }, { deep: true })
 
+// 计算总字数
+const totalWords = computed(() => {
+  return blocks.value.reduce((total, block) => {
+    if (block.type === 'text') {
+      return total + (block.content || '').length
+    }
+    return total
+  }, 0)
+})
+
 const addTextBlock = () => {
   blocks.value.push({
     type: 'text',
@@ -86,6 +120,10 @@ const addTextBlock = () => {
 
 const triggerImageUpload = () => {
   fileInput.value.click()
+}
+
+const triggerVideoUpload = () => {
+  videoInput.value.click()
 }
 
 const handleImageUpload = async (event) => {
@@ -124,6 +162,53 @@ const handleImageUpload = async (event) => {
       $q.notify({
         type: 'negative',
         message: '上传图片失败'
+      })
+    }
+  } finally {
+    if ($q.loading) {
+      $q.loading.hide()
+    }
+    // 清空input，允许重复上传同一文件
+    event.target.value = ''
+  }
+}
+
+const handleVideoUpload = async (event) => {
+  const file = event.target.files[0]
+  if (!file) return
+
+  const formData = new FormData()
+  formData.append('file', file)
+
+  try {
+    if ($q.loading) {
+      $q.loading.show({ message: '视频上传中...' })
+    }
+    const response = await axios.post('/forum/upload', formData, {
+      headers: {
+        'Content-Type': 'multipart/form-data'
+      }
+    })
+
+    // 添加视频块
+    blocks.value.push({
+      type: 'video',
+      content: response.data.url,
+      order: blocks.value.length
+    })
+
+    if ($q.notify) {
+      $q.notify({
+        type: 'positive',
+        message: '视频上传成功'
+      })
+    }
+  } catch (error) {
+    console.error('上传视频失败:', error)
+    if ($q.notify) {
+      $q.notify({
+        type: 'negative',
+        message: '上传视频失败'
       })
     }
   } finally {
@@ -189,5 +274,17 @@ if (blocks.value.length === 0) {
   padding: 16px;
   border: 2px dashed #e0e0e0;
   border-radius: 8px;
+}
+
+.word-count {
+  text-align: right;
+  font-size: 12px;
+  margin-top: 8px;
+  color: #666;
+}
+
+.warning-text {
+  margin-left: 8px;
+  font-size: 12px;
 }
 </style>

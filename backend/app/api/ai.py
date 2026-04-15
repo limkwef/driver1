@@ -187,3 +187,30 @@ def get_learning_trend(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"获取趋势失败: {str(e)}"
         )
+
+
+@router.post("/analyze-question")
+def analyze_question(
+    request: Dict[str, Any],
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    """AI解析题目"""
+    try:
+        question_id = request.get("question_id")
+        if not question_id:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="缺少question_id参数"
+            )
+        result = AIService.analyze_question(
+            db=db,
+            question_id=question_id,
+            user_id=current_user.id
+        )
+        return result
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"解析题目失败: {str(e)}"
+        )

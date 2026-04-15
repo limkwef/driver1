@@ -98,12 +98,6 @@
               :disabled="currentIndex === questions.length - 1"
               @click="nextQuestion"
             />
-            <q-btn
-              v-if="currentIndex === questions.length - 1"
-              label="交卷"
-              color="positive"
-              @click="submitExam"
-            />
           </q-card-section>
         </div>
 
@@ -334,6 +328,9 @@ const submitExam = async () => {
     await axios.post(`/practice/exam/finish/${sessionId.value}`)
 
     isExamFinished.value = true
+
+    // 设置学习分析报告需要刷新的标志
+    localStorage.setItem('learning_report_needs_refresh', 'true')
 
     router.push({
       path: '/exam-result',
