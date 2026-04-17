@@ -25,7 +25,7 @@ app.mount("/static", StaticFiles(directory="static"), name="static")
 # 配置CORS
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],  # 在生产环境中应该设置具体的域名
+    allow_origins=settings.frontend_origins_list,  # 使用配置的前端域名列表
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

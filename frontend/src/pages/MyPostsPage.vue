@@ -336,6 +336,10 @@ const editPost = (post) => {
     images: post.images || [],
     content_blocks: post.content_blocks || []
   }
+  // 确保板块列表已加载
+  if (categories.value.length === 0) {
+    fetchCategories()
+  }
   showEditDialog.value = true
 }
 

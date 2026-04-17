@@ -392,6 +392,80 @@
         </q-card-section>
       </q-card>
     </q-dialog>
+
+    <!-- 编辑帖子对话框 -->
+    <q-dialog v-model="showEditDialog" persistent no-focus>
+      <q-card style="min-width: 500px; max-width: 90vw">
+        <q-card-section>
+          <div class="text-h6">编辑帖子</div>
+        </q-card-section>
+        <q-card-section>
+          <q-form @submit="submitEdit">
+            <!-- 板块选择 -->
+            <div class="q-mb-md">
+              <div class="text-subtitle2 q-mb-sm">选择板块</div>
+              <div class="category-tags">
+                <q-chip
+                  v-for="category in categories"
+                  :key="category.id"
+                  :color="editingPost.category_id === category.id ? getCategoryColor(category.id) : 'grey-1'"
+                  :text-color="editingPost.category_id === category.id ? 'white' : 'dark'"
+                  clickable
+                  :selected="editingPost.category_id === category.id"
+                  @click="editingPost.category_id = category.id"
+                  class="q-mr-sm q-mb-sm"
+                >
+                  <q-icon :name="getCategoryIcon(category.id)" class="q-mr-xs" />
+                  {{ category.name }}
+                </q-chip>
+              </div>
+              <div v-if="!editingPost.category_id" class="text-red-500 text-sm q-mt-xs">
+                请选择板块
+              </div>
+            </div>
+
+            <!-- 标题输入 -->
+            <q-input
+              v-model="editingPost.title"
+              label="标题"
+              outlined
+              dense
+              required
+              class="q-mb-md"
+              :rules="[val => val && val.length >= 2 || '标题至少2个字符', val => val && val.length <= 50 || '标题不能超过50个字符']"
+              :maxlength="50"
+            >
+              <template v-slot:append>
+                <span :class="{ 'text-red-500': editingPost.title.length > 50 }">
+                  {{ editingPost.title.length }}/50
+                </span>
+              </template>
+            </q-input>
+
+            <!-- 内容编辑器 -->
+            <div class="q-mb-md">
+              <div class="text-subtitle2 q-mb-sm">内容</div>
+              <ContentEditor v-model="editingPost.content_blocks" />
+            </div>
+
+            <!-- 提交按钮 -->
+            <div class="q-mt-md flex justify-end">
+              <q-btn
+                label="取消"
+                class="q-mr-sm"
+                @click="showEditDialog = false"
+              />
+              <q-btn
+                label="保存"
+                color="primary"
+                type="submit"
+                :disable="saving"
+              />
+            </div>
+          </q-form>
+        </q-card-section>
+      </q-card>
+    </q-dialog>
   </q-page>
 </template>
 
@@ -401,6 +475,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useQuasar } from 'quasar'
 import { useAuthStore } from 'src/stores/auth-store'
 import axios from 'axios'
+import ContentEditor from 'src/components/ContentEditor.vue'
 
 // 后端基础URL
 const API_BASE_URL = 'http://127.0.0.1:8000'
@@ -451,6 +526,19 @@ const rotation = ref(0)
 const scale = ref(1)
 const isFollowing = ref(false)
 
+// 编辑帖子相关
+const showEditDialog = ref(false)
+const editingPost = ref({
+  id: null,
+  title: '',
+  content: '',
+  category_id: null,
+  images: [],
+  content_blocks: []
+})
+const saving = ref(false)
+const categories = ref([])
+
 const isPostAuthor = computed(() => {
   return post.value && currentUser.value && post.value.user_id === currentUser.value.id
 })
@@ -460,6 +548,16 @@ const sortedContentBlocks = computed(() => {
   if (!post.value || !post.value.content_blocks) return []
   return [...post.value.content_blocks].sort((a, b) => (a.order || 0) - (b.order || 0))
 })
+
+// 获取板块列表
+const fetchCategories = async () => {
+  try {
+    const response = await axios.get('/forum/categories')
+    categories.value = response.data
+  } catch (error) {
+    console.error('获取板块失败:', error)
+  }
+}
 
 // 图片操作方法
 const rotateLeft = () => {
@@ -719,11 +817,70 @@ const toggleFollow = async () => {
 }
 
 const editPost = () => {
-  // TODO: 实现编辑帖子功能
-  $q.notify({
-    type: 'info',
-    message: '编辑功能开发中...'
-  })
+  if (!post.value) return
+  
+  editingPost.value = {
+    id: post.value.id,
+    title: post.value.title,
+    content: post.value.content,
+    category_id: post.value.category_id,
+    images: post.value.images || [],
+    content_blocks: post.value.content_blocks || []
+  }
+  
+  // 确保板块列表已加载
+  if (categories.value.length === 0) {
+    fetchCategories()
+  }
+  
+  showEditDialog.value = true
+}
+
+// 提交编辑
+const submitEdit = async () => {
+  saving.value = true
+  try {
+    // 构建符合后端API要求的数据结构
+    const submitData = {
+      title: editingPost.value.title,
+      content: editingPost.value.content,
+      category_id: editingPost.value.category_id,
+      content_blocks: editingPost.value.content_blocks || []
+    }
+    
+    // 移除空值字段
+    Object.keys(submitData).forEach(key => {
+      if (submitData[key] === null || submitData[key] === undefined || submitData[key] === '') {
+        delete submitData[key]
+      }
+    })
+    
+    await axios.put(`/forum/posts/${editingPost.value.id}`, submitData)
+    $q.notify({
+      type: 'positive',
+      message: '帖子编辑成功！'
+    })
+    showEditDialog.value = false
+    // 重新获取帖子详情
+    fetchPostDetail()
+  } catch (error) {
+    console.error('编辑帖子失败:', error)
+    
+    // 提供更详细的错误信息
+    let errorMessage = '编辑帖子失败'
+    if (error.response?.status === 422) {
+      errorMessage = '数据验证失败：请检查必填字段是否填写完整'
+    } else if (error.response?.data?.detail) {
+      errorMessage = error.response.data.detail
+    }
+    
+    $q.notify({
+      type: 'negative',
+      message: errorMessage
+    })
+  } finally {
+    saving.value = false
+  }
 }
 
 const triggerCommentFileInput = () => {
@@ -844,9 +1001,21 @@ const getCategoryColor = (categoryId) => {
   return colors[categoryId % colors.length] || 'primary'
 }
 
+const getCategoryIcon = (categoryId) => {
+  const icons = {
+    1: 'article', // 科目一
+    2: 'directions_car', // 科目二
+    3: 'directions', // 科目三
+    4: 'assignment', // 科目四
+    5: 'forum' // 学车交流
+  }
+  return icons[categoryId] || 'category'
+}
+
 onMounted(() => {
   fetchPostDetail()
   fetchComments()
+  fetchCategories()
 })
 </script>
 
@@ -1090,5 +1259,37 @@ onMounted(() => {
 
 .post-detail-container {
   padding-bottom: 20px;
+}
+
+.category-tags {
+  display: flex;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+
+.category-tags .q-chip {
+  transition: all 0.3s ease;
+  border: 2px solid transparent;
+}
+
+.category-tags .q-chip:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+}
+
+.category-tags .q-chip.selected {
+  border: 2px solid currentColor;
+  box-shadow: 0 0 0 2px #fff, 0 2px 8px rgba(0, 0, 0, 0.2);
+  transform: translateY(-2px);
+}
+
+/* 未选中标签的样式 */
+.category-tags .q-chip:not(.selected) {
+  border: 2px solid #e0e0e0;
+}
+
+.category-tags .q-chip:not(.selected):hover {
+  border-color: #bdbdbd;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
 }
 </style>

@@ -18,6 +18,7 @@ class AIService:
     # DeepSeek API 配置
     DEEPSEEK_API_KEY = settings.DEEPSEEK_API_KEY
     DEEPSEEK_API_URL = settings.DEEPSEEK_API_URL
+    DEEPSEEK_MODEL = settings.DEEPSEEK_MODEL
     
     @classmethod
     def analyze_user_weaknesses(
@@ -196,7 +197,7 @@ class AIService:
         }
         
         data = {
-            "model": "deepseek-chat",
+            "model": cls.DEEPSEEK_MODEL,
             "messages": [
                 {
                     "role": "user",
@@ -337,7 +338,7 @@ class AIService:
         }
         
         data = {
-            "model": "deepseek-chat",
+            "model": cls.DEEPSEEK_MODEL,
             "messages": messages,
             "temperature": 0.7,
             "max_tokens": 2000

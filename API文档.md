@@ -1,4 +1,4 @@
-cdcd# 项目API文档
+# 项目API文档
 
 ## 1. 项目概述
 
@@ -26,7 +26,7 @@ cdcd# 项目API文档
 
 ### 2.3 基础URL
 
-所有API接口的基础URL为：`/`
+所有API接口的基础URL为：`http://localhost:8000`
 
 ## 3. 认证模块 (Authentication)
 
@@ -694,7 +694,107 @@ cdcd# 项目API文档
 }
 ```
 
-### 6.16 开始模拟考试
+### 6.16 批量删除练习记录
+
+**POST /practice/history/batch-delete**
+
+**功能**: 批量删除练习记录
+
+**请求体**:
+```json
+{
+  "ids": [1, 2, 3]
+}
+```
+
+**响应**:
+```json
+{
+  "message": "成功删除 3 条记录"
+}
+```
+
+### 6.17 获取最后练习时间
+
+**GET /practice/last-practice-time**
+
+**功能**: 获取用户最后一次练习的时间
+
+**响应**:
+```json
+{
+  "last_practice_time": "2024-01-01T00:00:00"
+}
+```
+
+### 6.18 获取最后考试时间
+
+**GET /practice/last-exam-time**
+
+**功能**: 获取用户最后一次考试的时间
+
+**响应**:
+```json
+{
+  "last_exam_time": "2024-01-01T00:00:00"
+}
+```
+
+### 6.19 获取错题统计
+
+**GET /practice/wrong-stats**
+
+**功能**: 获取错题统计
+
+**响应**:
+```json
+{
+  "total_wrong": 10,
+  "subject_stats": {
+    "subject1": 8,
+    "subject4": 2
+  }
+}
+```
+
+### 6.20 获取错题详情
+
+**GET /practice/wrong-questions/{question_id}/detail**
+
+**功能**: 获取错题详情
+
+**响应**:
+```json
+{
+  "question_id": 1,
+  "content": "题目内容",
+  "options": ["选项1", "选项2", "选项3", "选项4"],
+  "user_answer": "B",
+  "correct_answer": "A",
+  "explanation": "解析",
+  "wrong_count": 2,
+  "last_wrong_time": "2024-01-01T00:00:00"
+}
+```
+
+### 6.21 获取收藏统计
+
+**GET /practice/favorites/stats**
+
+**功能**: 获取收藏统计
+
+**响应**:
+```json
+{
+  "total_favorites": 5,
+  "subject_stats": {
+    "subject1": 3,
+    "subject4": 2
+  }
+}
+```
+
+### 6.22 开始模拟考试
 
 **POST /practice/exam/start**
 
@@ -1424,46 +1524,53 @@ cdcd# 项目API文档
 }
 ```
 
-### 7.22 上传图片
+### 7.22 上传文件（图片/视频）
 
 **POST /forum/upload**
 
-**功能**: 上传图片（用于帖子和评论）
+**功能**: 上传文件（图片/视频）
 
 **请求体**:
-- `file`: 图片文件 (multipart/form-data)
+- `file`: 文件 (multipart/form-data)
+
+**支持的文件类型**:
+- 图片: jpg, jpeg, png, gif, webp (最大10MB)
+- 视频: mp4, mov, avi, wmv, flv, mkv (最大50MB)
 
 **响应**:
 ```json
 {
   "filename": "文件名",
-  "url": "/static/images/文件名",
-  "size": 1024
+  "url": "/static/images/文件名" 或 "/static/videos/文件名",
+  "size": 1024,
+  "type": "image" 或 "video"
 }
 ```
 
-### 7.23 批量上传图片
+### 7.23 批量上传文件（图片/视频）
 
 **POST /forum/upload/multiple**
 
-**功能**: 批量上传图片
+**功能**: 批量上传文件（图片/视频）
 
 **请求体**:
-- `files`: 图片文件列表 (multipart/form-data)
+- `files`: 文件列表 (multipart/form-data)
 
 **响应**:
 ```json
 {
-  "images": [
+  "files": [
     {
       "filename": "文件名1",
       "url": "/static/images/文件名1",
-      "size": 1024
+      "size": 1024,
+      "type": "image"
     },
     {
       "filename": "文件名2",
-      "url": "/static/images/文件名2",
-      "size": 2048
+      "url": "/static/videos/文件名2",
+      "size": 2048,
+      "type": "video"
     }
   ],
   "count": 2
@@ -1589,6 +1696,79 @@ cdcd# 项目API文档
 {
   "messages": [],
   "session_id": "会话ID"
+}
+```
+
+### 8.6 预测考试通过率
+
+**POST /ai/predict**
+
+**功能**: 预测考试通过率
+
+**请求体**:
+```json
+{
+  "subject": "subject1"
+}
+```
+
+**响应**:
+```json
+{
+  "pass_rate": 85.5,
+  "recommendation": "建议加强第一章的学习"
+}
+```
+
+### 8.7 获取学习趋势
+
+**POST /ai/trend**
+
+**功能**: 获取学习趋势
+
+**请求体**:
+```json
+{
+  "subject": "subject1"
+}
+```
+
+**响应**:
+```json
+{
+  "trend_data": [
+    {
+      "date": "2024-01-01",
+      "correct_rate": 70.0
+    },
+    {
+      "date": "2024-01-02",
+      "correct_rate": 75.0
+    }
+  ],
+  "overall_trend": "上升"
+}
+```
+
+### 8.8 AI解析题目
+
+**POST /ai/analyze-question**
+
+**功能**: AI解析题目
+
+**请求体**:
+```json
+{
+  "question_id": 1
+}
+```
+
+**响应**:
+```json
+{
+  "explanation": "详细解析",
+  "difficulty": "medium",
+  "related_knowledge": "相关知识点"
 }
 ```
 
@@ -1953,7 +2133,27 @@ cdcd# 项目API文档
 }
 ```
 
-### 11.7 获取仪表盘数据
+### 11.7 批量删除帖子
+
+**POST /admin/posts/batch/delete**
+
+**功能**: 批量删除帖子（需要管理员权限）
+
+**请求体**:
+```json
+{
+  "post_ids": [1, 2, 3]
+}
+```
+
+**响应**:
+```json
+{
+  "message": "批量删除成功"
+}
+```
+
+### 11.8 获取仪表盘数据
 
 **GET /admin/dashboard**
 
