@@ -1,5 +1,6 @@
 from typing import Optional
 from sqlalchemy.orm import Session
+from sqlalchemy import or_
 import base64
 from Crypto.Cipher import AES
 
@@ -45,8 +46,13 @@ class AuthService:
     @staticmethod
     def login(db: Session, user_data: UserLogin) -> Optional[User]:
         """用户登录"""
-        # 查找用户
-        user = db.query(User).filter(User.username == user_data.username).first()
+        # 查找用户（支持邮箱或用户名）
+        user = db.query(User).filter(
+            or_(
+                User.username == user_data.username,
+                User.email == user_data.username
+            )
+        ).first()
         
         if not user:
             return None
@@ -66,8 +72,13 @@ class AuthService:
     @staticmethod
     def login_encrypted(db: Session, user_data: UserLoginEncrypted) -> Optional[User]:
         """加密登录"""
-        # 查找用户
-        user = db.query(User).filter(User.username == user_data.username).first()
+        # 查找用户（支持邮箱或用户名）
+        user = db.query(User).filter(
+            or_(
+                User.username == user_data.username,
+                User.email == user_data.username
+            )
+        ).first()
         
         if not user:
             return None

@@ -16,14 +16,14 @@
           <q-icon name="person" class="input-icon" color="primary" />
           <q-input
             v-model="form.username"
-            label="用户名"
+            label="用户名/邮箱"
             type="text"
             required
             autofocus
             :error="errors.username"
-            error-message="用户名不能为空"
+            error-message="用户名/邮箱不能为空"
             class="login-input"
-            placeholder="请输入用户名"
+            placeholder="请输入用户名或者邮箱"
             outlined
             dense
           />
@@ -108,14 +108,14 @@ const validateForm = () => {
 }
 
 const handleLogin = async () => {
-  error.value = ''
-  
-  // 前端验证
-  if (!validateForm()) {
-    error.value = '请输入用户名和密码'
-    notificationService.error('请输入用户名和密码')
-    return
-  }
+    error.value = ''
+    
+    // 前端验证
+    if (!validateForm()) {
+      error.value = '请输入用户名/邮箱和密码'
+      notificationService.error('请输入用户名/邮箱和密码')
+      return
+    }
   
   loading.value = true
   
